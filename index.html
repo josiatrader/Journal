@@ -81,8 +81,15 @@ nav .plus i{background:var(--acc);color:#111;width:44px;height:44px;border-radiu
 .gauge .f{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .gauge .lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt)}
 svg{display:block;width:100%}
-.seg4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
-.seg4 .sbtn{padding:11px 2px;font-size:14px}
+.seg4{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:4px 0 12px}
+.warn{background:#3a1416;border:1px solid var(--loss);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.ok{background:#0f2a1b;border:1px solid var(--win);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.big2{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px}
+.bars div{flex:1;border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mut);white-space:nowrap}
+details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;margin-top:14px}
+.seg4 .sbtn{padding:11px 1px;font-size:12px}
 .sub{display:none}.sub.on{display:block}
 .lock{position:fixed;inset:0;background:rgba(11,15,20,.97);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 24px calc(100px + env(safe-area-inset-bottom))}
 .lock.on{display:flex}
@@ -124,6 +131,7 @@ svg{display:block;width:100%}
     <div class="stat"><div class="l">Plan respecté</div><div class="v" id="hPlan">—</div></div>
     <div class="stat"><div class="l">Série discipline 🔥</div><div class="v" id="hStreak">0</div></div>
   </div>
+  <div id="contract" style="margin-top:12px"></div>
   <div id="homeAccs" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px">
     <div style="display:flex;justify-content:space-between;align-items:center">
@@ -136,6 +144,7 @@ svg{display:block;width:100%}
 
 <!-- NOUVEAU TRADE -->
 <section class="view" id="v-add">
+  <div id="revWarnAdd"></div>
   <div class="label">Résultat</div>
   <div class="seg" id="fRes">
     <div class="sbtn win" data-v="win">✅ Gagné</div>
@@ -195,8 +204,19 @@ svg{display:block;width:100%}
   <label class="btn2" style="display:block;text-align:center;margin-top:0">📷 Ajouter une capture<input id="fPhoto" type="file" accept="image/*" style="display:none"></label>
   <img id="fPhotoPrev" style="display:none;width:100%;border-radius:12px;margin-top:8px">
 
-  <div class="label">Date</div>
-  <input id="fDate" type="date">
+  <details id="advBox"><summary>🔬 Analyse avancée (optimiseur SL/TP)</summary>
+    <div class="mut" style="font-size:12px;margin-top:6px">En points. Le max contre = jusqu'où le prix est allé contre toi. Le max pour = jusqu'où il est allé en ta faveur pendant le trade.</div>
+    <div class="grid3" style="margin-top:8px">
+      <div><div class="label" style="margin-top:0">Stop</div><input class="inp2" id="fSl" type="number" inputmode="decimal" placeholder="3"></div>
+      <div><div class="label" style="margin-top:0">Max contre</div><input class="inp2" id="fMae" type="number" inputmode="decimal" placeholder="1.5"></div>
+      <div><div class="label" style="margin-top:0">Max pour</div><input class="inp2" id="fMfe" type="number" inputmode="decimal" placeholder="8"></div>
+    </div>
+  </details>
+
+  <div class="row">
+    <div><div class="label">Date</div><input id="fDate" type="date"></div>
+    <div><div class="label">Heure d'entrée</div><input id="fTime" type="time"></div>
+  </div>
 
   <button class="save" id="saveBtn">Enregistrer le trade</button>
 </section>
@@ -206,6 +226,7 @@ svg{display:block;width:100%}
 
 <!-- CALCULATEUR -->
 <section class="view" id="v-calc">
+  <div id="revWarnCalc"></div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center"><b>✅ Checklist avant d'entrer</b><span class="badge" id="chkCount">0/8</span></div>
     <div id="chkList" style="margin-top:12px"></div>
@@ -249,11 +270,13 @@ svg{display:block;width:100%}
 <section class="view" id="v-more">
   <div class="seg4" id="mTabs">
     <div class="sbtn neutral" data-v="stats">Stats</div>
+    <div class="sbtn neutral" data-v="ana">Analyse</div>
     <div class="sbtn neutral" data-v="acc">Comptes</div>
     <div class="sbtn neutral" data-v="money">Argent</div>
     <div class="sbtn neutral" data-v="set">Réglages</div>
   </div>
   <div class="sub" id="sub-stats"><div id="weekly"></div><div id="stats"></div></div>
+  <div class="sub" id="sub-ana"></div>
   <div class="sub" id="sub-acc"></div>
   <div class="sub" id="sub-money"></div>
   <div class="sub" id="sub-set">
@@ -294,6 +317,7 @@ svg{display:block;width:100%}
   <h2>Pause obligatoire</h2>
   <div class="mut" id="lockWhy"></div>
   <div class="cd" id="lockCd"></div>
+  <div id="lockContract" style="font-size:16px;line-height:1.5;max-width:360px;margin-bottom:6px"></div>
   <ul><li>Ferme ta plateforme de trading</li><li>Lève-toi, bois de l'eau, marche 10 minutes</li><li>Le marché sera encore là demain. Ton compte, pas forcément.</li></ul>
   <button class="btn2" id="lockLog" style="max-width:340px">📝 Noter un trade déjà pris</button>
   <button class="btn2" id="lockStats" style="max-width:340px">📊 Voir mes stats</button>
@@ -330,7 +354,7 @@ var form={};
 function parisNow(){
   var p=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   var o={};p.forEach(function(x){o[x.type]=x.value});
-  return {min:(+o.hour%24)*60+(+o.minute),date:o.year+'-'+o.month+'-'+o.day};
+  return {min:(+o.hour%24)*60+(+o.minute),date:o.year+'-'+o.month+'-'+o.day,hm:String(+o.hour%24).padStart(2,'0')+':'+o.minute};
 }
 function currentKz(){
   var m=parisNow().min;
@@ -386,6 +410,8 @@ function resetForm(){
   $('fPhoto').value='';$('fPhotoPrev').style.display='none';
   mark($('fKz'),form.kz);mark($('fAsset'),form.asset);mark($('fAcc'),form.acc);
   $('fAmt').value='';$('fRisk').value=prefs.risk||'';$('fNote').value='';$('fDate').value=parisNow().date;$('fRprev').textContent='';
+  $('fTime').value=parisNow().hm;$('fSl').value='';$('fMae').value='';$('fMfe').value='';$('advBox').open=false;
+  renderRev();
 }
 
 $('saveBtn').onclick=function(){
@@ -393,7 +419,9 @@ $('saveBtn').onclick=function(){
   if(form.res!=='be'&&!$('fAmt').value)return toast('Indique le montant');
   if(form.plan===undefined)return toast('Plan respecté : oui ou non ?');
   var risk=parseFloat($('fRisk').value)||0, pnl=signed();
-  var t={id:Date.now(),date:$('fDate').value||parisNow().date,res:form.res,pnl:pnl,risk:risk,r:risk?pnl/risk:null,plan:form.plan==='1',kz:form.kz||'Hors KZ',dir:form.dir||'',emo:form.emo||'',asset:form.asset||'',acc:form.acc||'',note:$('fNote').value.trim(),setup:form.setup||'',bias:form.bias||'',exit:form.exit||'',errs:(form.errs||[]).filter(function(x){return x!=='Aucune'})};
+  var t={id:Date.now(),date:$('fDate').value||parisNow().date,res:form.res,pnl:pnl,risk:risk,r:risk?pnl/risk:null,plan:form.plan==='1',kz:form.kz||'Hors KZ',dir:form.dir||'',emo:form.emo||'',asset:form.asset||'',acc:form.acc||'',note:$('fNote').value.trim(),setup:form.setup||'',bias:form.bias||'',exit:form.exit||'',errs:(form.errs||[]).filter(function(x){return x!=='Aucune'}),time:$('fTime').value||''};
+  var sl=parseFloat($('fSl').value),mae=parseFloat($('fMae').value),mfe=parseFloat($('fMfe').value);
+  if(sl>0)t.sl=sl;if(mae>=0&&$('fMae').value!=='')t.mae=mae;if(mfe>=0&&$('fMfe').value!=='')t.mfe=mfe;
   if(form.chk!==undefined)t.chk=form.chk;
   if(locked())t.tilt=true;
   if(form.photo){t.photo=true;putPhoto(t.id,form.photo).catch(function(){toast('Capture non enregistrée')})}
@@ -572,6 +600,7 @@ function maxFor(sym){
 }
 function dec(t){var s=String(t);return s.indexOf('.')<0?0:s.split('.')[1].length}
 function calcRender(){
+  renderRev();
   $('cBalWrap').style.display=cs.type==='xfa'?'block':'none';
   $('cStopLbl').textContent=cs.unit==='pts'?'Stop (points)':'Stop (ticks)';
   mark($('cType'),cs.type);mark($('cSize'),cs.size);mark($('cInst'),cs.inst);mark($('cUnit'),cs.unit);mark($('cSide'),cs.side);
@@ -596,7 +625,7 @@ function calcRender(){
     h+='<button class="save" id="cUse">Noter ce trade</button>';
   }
   h+='</div>';out.innerHTML=h;
-  var u=$('cUse');if(u)u.onclick=function(){prefs.asset=cs.inst;prefs.risk=String(real);save(PKEY,prefs);if(ASSETS.indexOf(cs.inst)<0){ASSETS.push(cs.inst);chips($('fAsset'),ASSETS,'asset');Array.prototype.forEach.call($('fAsset').children,function(c){var o=c.onclick;c.onclick=function(){o();hedge()}})}go('add');form.dir=cs.side;mark($('fDir'),cs.side);form.chk=chkAll();hedge();chkState=CHK.map(function(){return false});renderChk()};
+  var u=$('cUse');if(u)u.onclick=function(){prefs.asset=cs.inst;prefs.risk=String(real);save(PKEY,prefs);if(ASSETS.indexOf(cs.inst)<0){ASSETS.push(cs.inst);chips($('fAsset'),ASSETS,'asset');Array.prototype.forEach.call($('fAsset').children,function(c){var o=c.onclick;c.onclick=function(){o();hedge()}})}go('add');form.dir=cs.side;mark($('fDir'),cs.side);form.chk=chkAll();$('fSl').value=(ticks*i.t).toFixed(dec(i.t));hedge();chkState=CHK.map(function(){return false});renderChk()};
   cs.bal=$('cBal').value;cs.risk=$('cRisk').value;prefs.calc=cs;save(PKEY,prefs);
 }
 Object.keys(INST).forEach(function(k){var c=document.createElement('div');c.className='chip';c.textContent=k;c.onclick=function(){cs.inst=k;calcRender()};$('cInst').appendChild(c)});
@@ -617,9 +646,9 @@ Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b)
 var tmo;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(function(){t.classList.remove('show')},2600)}
 
 function download(name,text,type){var b=new Blob([text],{type:type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},500)}
-$('expJson').onclick=function(){download('journal-trading-'+parisNow().date+'.json',JSON.stringify({trades:trades,prefs:prefs,accts:accts,cash:cash}),'application/json');toast('💾 Sauvegarde téléchargée')};
+$('expJson').onclick=function(){download('journal-trading-'+parisNow().date+'.json',JSON.stringify({trades:trades,prefs:prefs,accts:accts,cash:cash,missed:missed}),'application/json');toast('💾 Sauvegarde téléchargée')};
 $('impJson').onclick=function(){$('fileIn').click()};
-$('fileIn').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.trades))throw 0;trades=d.trades;if(d.prefs)prefs=d.prefs;if(Array.isArray(d.accts)){accts=d.accts;save(AKEY,accts)}if(Array.isArray(d.cash)){cash=d.cash;save(MKEY,cash)}save(KEY,trades);save(PKEY,prefs);render();toast('✅ '+trades.length+' trades restaurés')}catch(x){toast('Fichier invalide')}};r.readAsText(f)};
+$('fileIn').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.trades))throw 0;trades=d.trades;if(d.prefs)prefs=d.prefs;if(Array.isArray(d.accts)){accts=d.accts;save(AKEY,accts)}if(Array.isArray(d.cash)){cash=d.cash;save(MKEY,cash)}if(Array.isArray(d.missed)){missed=d.missed;save(MKEY2,missed)}save(KEY,trades);save(PKEY,prefs);render();toast('✅ '+trades.length+' trades restaurés')}catch(x){toast('Fichier invalide')}};r.readAsText(f)};
 $('expCsv').onclick=function(){
   var h=['Date','Compte','Actif','Killzone','Sens','Resultat $','Risque $','R','Plan respecte','Emotion','Setup','Biais HTF','Sortie','Erreurs','Note'];
   var q=function(v){v=String(v===null||v===undefined?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -662,7 +691,8 @@ function checkTilt(){
   var T=prefs.tilt,today=parisNow().date,tt=trades.filter(function(t){return t.date===today}).sort(function(a,b){return a.id-b.id});
   var sl=0;for(var i=tt.length-1;i>=0;i--){if(tt[i].pnl<0)sl++;else break}
   var dp=tt.reduce(function(s,t){return s+t.pnl},0),why=null,until=0;
-  if(+T.day&&dp<=-T.day){why='Perte max du jour atteinte ('+money(dp)+'). Fin de session pour aujourd\'hui.';until=endOfDay()}
+  var K=prefs.contract,dl=(K&&K.date===today&&+K.limit)?+K.limit:+T.day;
+  if(dl&&dp<=-dl){why='Perte max du jour atteinte ('+money(dp)+'). Fin de session pour aujourd\'hui.';until=endOfDay()}
   else if(+T.max&&tt.length>=+T.max){why='Nombre max de trades atteint ('+tt.length+'). Fin de session pour aujourd\'hui.';until=endOfDay()}
   else if(+T.losses&&sl>=+T.losses){why=sl+' pertes d\'affilée. Pause de '+(+T.mins||30)+' minutes.';until=Date.now()+(+T.mins||30)*60000}
   if(why&&until>(prefs.lockUntil||0)){prefs.lockUntil=until;prefs.lockWhy=why;save(PKEY,prefs);return why}
@@ -674,6 +704,7 @@ function showLock(){
   $('lock').classList.toggle('on',!!on);
   if(!on)return;
   $('lockWhy').textContent=prefs.lockWhy||'';
+  var K=prefs.contract;$('lockContract').innerHTML=K&&K.date===parisNow().date&&K.action?'📜 Ce matin, tu as écrit :<br><b style="color:var(--acc)">« '+esc(K.action)+' »</b>':'';
   var ms=prefs.lockUntil-Date.now(),m=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000);
   $('lockCd').textContent=ms>3600000?'Jusqu\'à demain':(m+':'+(sec<10?'0':'')+sec);
 }
@@ -691,7 +722,7 @@ function accStat(a){
   days.forEach(function(d){c+=by[d];if(c>peak)peak=c});
   var floor=Math.min(peak-(+a.mll||0),0);
   var best=days.length?Math.max.apply(null,days.map(function(d){return by[d]})):0;
-  return {n:tr.length,pnl:c,room:+a.mll?c-floor:null,today:by[parisNow().date]||0,best:best};
+  return {n:tr.length,pnl:c,peak:peak,room:+a.mll?c-floor:null,today:by[parisNow().date]||0,best:best};
 }
 var editAcc=-1;
 function accCard(a,i){
@@ -774,6 +805,7 @@ function renderWeekly(){
 
 // ===== Accueil : bannières & comptes =====
 function renderHomeExtras(){
+  renderContract();
   var b='',d=new Date().getDay(),tw=monday(parisNow().date);
   if(locked())b+='<div class="banner" style="border-color:var(--loss);background:#3a1416" id="bLock">🛑 Blocage anti-tilt en cours</div>';
   if(prefs.goals[tw])b+='<div class="banner" style="cursor:default">🎯 Objectif de la semaine : <b>'+esc(prefs.goals[tw])+'</b></div>';
@@ -789,13 +821,161 @@ function renderHomeExtras(){
 var mtab='stats';
 function renderMore(){
   mark($('mTabs'),mtab);
-  ['stats','acc','money','set'].forEach(function(k){$('sub-'+k).classList.toggle('on',k===mtab)});
+  ['stats','ana','acc','money','set'].forEach(function(k){$('sub-'+k).classList.toggle('on',k===mtab)});
   if(cur!=='more')return;
   if(mtab==='stats')renderWeekly();
   if(mtab==='acc')renderAccs();
   if(mtab==='money')renderMoney();
+  if(mtab==='ana')renderAna();
 }
 Array.prototype.forEach.call($('mTabs').children,function(c){c.onclick=function(){mtab=c.dataset.v;editAcc=-1;renderMore();window.scrollTo(0,0)}});
+
+// ===== Outils d'analyse =====
+function ts(t){if(t.time&&t.date){var d=new Date(t.date+'T'+t.time+':00');if(!isNaN(d))return d.getTime()}return t.id}
+function sorted(){return trades.slice().sort(function(a,b){return ts(a)-ts(b)})}
+
+// --- Revenge : stats perso
+function revStats(){
+  var s=sorted(),after=[],other=[],afterW=[];
+  for(var i=0;i<s.length;i++){var p=s[i-1],t=s[i];
+    if(p&&p.date===t.date&&p.pnl<0&&ts(t)-ts(p)<=15*60000)after.push(t);
+    else if(p&&p.date===t.date&&p.pnl>0)afterW.push(t);
+    else other.push(t)}
+  return {a:calc(after),o:calc(other),w:calc(afterW)};
+}
+function renderRev(){
+  var today=parisNow().date,tt=trades.filter(function(t){return t.date===today}).sort(function(a,b){return a.id-b.id}),last=tt[tt.length-1],h='';
+  if(last&&last.pnl<0&&Date.now()-last.id<15*60000){
+    var m=Math.max(1,Math.round((Date.now()-last.id)/60000)),R=revStats();
+    h='<div class="warn">⚠️ <b>Tu as perdu il y a '+m+' min.</b> ';
+    if(R.a.n>=3)h+='Tes trades pris moins de 15 min après une perte gagnent seulement <b>'+pct(R.a.wr)+'</b> du temps (contre '+pct(R.o.wr)+' sinon) et t\'ont rapporté <b>'+money(R.a.pnl)+'</b>.';
+    else h+='C\'est le moment où on prend les pires trades. Attends au moins 15 minutes.';
+    h+='</div>';
+  }
+  if($('revWarnAdd'))$('revWarnAdd').innerHTML=h;
+  if($('revWarnCalc'))$('revWarnCalc').innerHTML=h;
+}
+
+// --- Contrat du matin
+function renderContract(){
+  var K=prefs.contract,today=parisNow().date,el=$('contract');
+  if(K&&K.date===today){el.innerHTML='<div class="banner" style="cursor:default">📜 <b>Mon contrat du jour</b> : perte max '+(+K.limit?'-'+(+K.limit).toLocaleString('fr-FR')+' $':'non fixée')+(K.action?'<br>Si je l\'atteins : « '+esc(K.action)+' »':'')+'</div>';return}
+  el.innerHTML='<div class="card" style="border-color:var(--acc)"><b>📜 Mon contrat du jour</b><div class="mut" style="font-size:13px;margin-top:4px">À remplir avant d\'ouvrir la plateforme. Si tu atteins ta limite, l\'app te bloque et te relit tes propres mots.</div><div class="label">Ma perte max aujourd\'hui ($)</div><input class="inp2" id="kLim" type="number" inputmode="decimal" placeholder="300"><div class="label">Si je l\'atteins, je…</div><input class="inp2" id="kAct" placeholder="ferme la plateforme et je vais courir"><button class="save" id="kGo">Je m\'engage</button></div>';
+  $('kGo').onclick=function(){prefs.contract={date:today,limit:+$('kLim').value||0,action:$('kAct').value.trim()};save(PKEY,prefs);renderContract();toast('📜 Contrat signé. Tiens parole.')};
+}
+
+// --- Monte Carlo
+var mc={acc:0,risk:'',goal:''};
+function simulate(rs,risk,start,peak0,mll,goal,N,H){
+  var ok=0,ko=0,len=[];
+  for(var k=0;k<N;k++){var p=start,peak=peak0,j=0;
+    for(;j<H;j++){p+=rs[(Math.random()*rs.length)|0]*risk;if(p>peak)peak=p;var fl=Math.min(peak-mll,0);
+      if(p<=fl){ko++;break}if(p>=goal){ok++;len.push(j+1);break}}}
+  len.sort(function(a,b){return a-b});
+  return {ok:ok/N,ko:ko/N,med:len.length?len[len.length>>1]:null};
+}
+function anaMC(){
+  var rs=trades.filter(function(t){return t.r!==null&&t.r!==undefined&&isFinite(t.r)}).map(function(t){return t.r});
+  var h='<div class="card"><b>🎲 Probabilité de réussir ton compte</b><div class="mut" style="font-size:13px;margin-top:4px">10 000 simulations à partir de tes vrais résultats en R.</div>';
+  if(rs.length<10)return h+'<div class="warn" style="margin-top:10px">Note au moins 10 trades avec le risque renseigné pour activer la simulation ('+rs.length+'/10).</div></div>';
+  var A=accts.filter(function(a){return +a.mll});if(!A.length)return h+'<div class="mut" style="margin-top:8px">Ajoute un compte avec sa perte max (Plus › Comptes).</div></div>';
+  if(mc.acc>=A.length)mc.acc=0;var a=A[mc.acc],st=accStat(a);
+  var peak0=Math.max(0,+a.start||0);
+  var risk=parseFloat(mc.risk)||parseFloat(prefs.risk)||100,goal=parseFloat(mc.goal)||(+a.target)||(+a.mll*1.5);
+  var exp=rs.reduce(function(x,y){return x+y},0)/rs.length;
+  h+='<div class="chips" id="mcAcc" style="margin-top:10px">'+A.map(function(x,i){return '<div class="chip'+(i===mc.acc?' on':'')+'" data-i="'+i+'">'+esc(x.name)+'</div>'}).join('')+'</div>';
+  h+='<div class="mini" style="margin-top:10px"><div><div class="label" style="margin-top:0">Risque / trade ($)</div><input class="inp2" id="mcRisk" type="number" inputmode="decimal" value="'+risk+'"></div><div><div class="label" style="margin-top:0">Objectif ($)</div><input class="inp2" id="mcGoal" type="number" inputmode="decimal" value="'+goal+'"></div></div>';
+  var cur0=st.pnl;peak0=st.peak;var r0=simulate(rs,risk,cur0,Math.max(peak0,cur0),+a.mll,goal,10000,300);
+  var col=r0.ok>=0.6?'var(--win)':r0.ok>=0.4?'var(--acc)':'var(--loss)';
+  h+='<div class="grid" style="margin-top:12px"><div class="stat"><div class="l">Chances d\'atteindre l\'objectif</div><div class="big2" style="color:'+col+'">'+pct(r0.ok)+'</div></div><div class="stat"><div class="l">Risque de cramer le compte</div><div class="big2 neg">'+pct(r0.ko)+'</div></div></div>';
+  if(cur0>=goal)h+='<div class="ok" style="margin-top:10px">🎉 Objectif déjà atteint sur ce compte. Mets un nouvel objectif (ex. ton prochain payout) pour simuler la suite.</div>';
+  else if(r0.med)h+='<div class="mut" style="font-size:13px;margin-top:8px">Il te faut environ <b style="color:var(--txt)">'+r0.med+' trade'+(r0.med>1?'s':'')+'</b> pour y arriver (médiane). Ton espérance : <b style="color:var(--txt)">'+exp.toFixed(2)+'R</b> par trade.</div>';
+  if(exp<=0)h+='<div class="warn" style="margin-top:10px">Ton espérance est négative ('+exp.toFixed(2)+'R) : aucun risque ne te fera passer à long terme. La priorité, c\'est ton edge, pas ta taille.</div>';
+  else if(cur0<goal){
+    var steps=[],best=null;for(var k=1;k<=10;k++){var rk=Math.round(+a.mll*k/40/5)*5||5;var r=simulate(rs,rk,cur0,Math.max(peak0,cur0),+a.mll,goal,3000,300);steps.push({rk:rk,p:r.ok});}
+    var mxp=Math.max.apply(null,steps.map(function(x){return x.p}));steps.forEach(function(x){if(x.p>=mxp-0.01&&(!best||x.rk>best.rk))best=x});
+    h+='<div class="label">Chances selon ton risque par trade</div><div class="bars">'+steps.map(function(x){return '<div style="height:'+Math.max(2,x.p*100)+'%;background:'+(x===best?'var(--acc)':'var(--line)')+'"><span>'+x.rk+'</span></div>'}).join('')+'</div><div style="height:22px"></div>';
+    h+='<div class="ok">💡 <b>Risque idéal : environ '+best.rk+' $ par trade</b> → '+pct(best.p)+' de chances'+(best.rk<risk?'. Tu risques trop actuellement.':best.rk>risk?'. Tu pourrais risquer un peu plus.':'.')+'</div>';
+  }
+  h+='<div class="mut" style="font-size:12px">Simulation basée sur ta perte max suiveuse et tes trades passés : une estimation, pas une promesse.</div></div>';
+  return h;
+}
+
+// --- Le trader que tu pourrais être
+function anaTwin(){
+  var s=sorted();if(s.length<3)return '';
+  var pY=calc(s.filter(function(t){return t.plan})),all=calc(s),cost=pY.pnl-all.pnl;
+  var a=[0],b=[0],c1=0,c2=0;s.forEach(function(t){c1+=t.pnl;if(t.plan)c2+=t.pnl;a.push(c1);b.push(c2)});
+  var mn=Math.min.apply(null,a.concat(b)),mx=Math.max.apply(null,a.concat(b)),W=320,H=110,rg=(mx-mn)||1;
+  var path=function(arr){return arr.map(function(v,i){return (i?'L':'M')+(i*W/(arr.length-1)).toFixed(1)+','+(H-4-(v-mn)/rg*(H-8)).toFixed(1)}).join(' ')};
+  var mo=parisNow().date.slice(0,7),sm=s.filter(function(t){return t.date.slice(0,7)===mo}),mcst=calc(sm.filter(function(t){return t.plan})).pnl-calc(sm).pnl;
+  var h='<div class="card"><b>🪞 Le trader que tu pourrais être</b><div class="mut" style="font-size:13px;margin-top:4px">Ta courbe réelle comparée à celle des seuls trades où tu as respecté ton plan.</div>';
+  h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:110px;margin-top:10px"><path d="'+path(b)+'" fill="none" stroke="#f5b942" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path d="'+path(a)+'" fill="none" stroke="#e8eef5" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  h+='<div style="display:flex;gap:14px;font-size:12px;margin-top:6px"><span>━ Toi réel '+money(all.pnl)+'</span><span style="color:var(--acc)">┅ Toi discipliné '+money(pY.pnl)+'</span></div>';
+  if(cost>0)h+='<div class="warn" style="margin-top:12px">💸 L\'indiscipline t\'a coûté <b>'+cost.toLocaleString('fr-FR')+' $</b> au total'+(mcst>0?', dont <b>'+mcst.toLocaleString('fr-FR')+' $</b> ce mois-ci':'')+'.</div>';
+  else h+='<div class="ok" style="margin-top:12px">💪 Tes trades hors plan ne t\'ont rien coûté pour l\'instant. Ne compte pas sur la chance pour que ça dure.</div>';
+  return h+'</div>';
+}
+
+// --- Revenge (stats)
+function anaRev(){
+  var R=revStats();if(R.a.n+R.w.n<2)return '';
+  var row=function(l,c){return '<div class="stat"><div class="l">'+l+' · '+c.n+' tr</div><div class="v '+cls(c.pnl)+'" style="font-size:17px">'+money(c.pnl)+'</div><div class="l">'+(c.n?pct(c.wr)+' de réussite':'—')+'</div></div>'};
+  var h='<div class="card"><b>🧠 Ton comportement après une perte</b><div class="grid3" style="margin-top:10px">'+row('< 15 min après une perte',R.a)+row('Après un gain',R.w)+row('Le reste',R.o)+'</div>';
+  if(R.a.n>=3&&R.a.wr<R.o.wr)h+='<div class="warn" style="margin-top:12px">Après une perte, tu tombes à '+pct(R.a.wr)+' de réussite. L\'app te préviendra si tu veux retrader dans les 15 minutes.</div>';
+  return h+'<div class="mut" style="font-size:12px;margin-top:6px">Basé sur l\'heure d\'entrée de tes trades.</div></div>';
+}
+
+// --- Optimiseur SL / TP
+function pctl(a,q){var s=a.slice().sort(function(x,y){return x-y});return s[Math.min(s.length-1,Math.floor(q*(s.length-1)))]}
+function anaOpt(){
+  var d=trades.filter(function(t){return t.sl>0&&t.mfe!==undefined&&t.mae!==undefined});
+  var h='<div class="card"><b>🎯 Optimiseur SL / TP</b><div class="mut" style="font-size:13px;margin-top:4px">Remplis « Analyse avancée » en notant tes trades (stop, max contre, max pour).</div>';
+  if(d.length<8)return h+'<div class="warn" style="margin-top:10px">Encore '+(8-d.length)+' trade'+(8-d.length>1?'s':'')+' avec ces infos pour débloquer l\'analyse ('+d.length+'/8).</div></div>';
+  var W=d.filter(function(t){return t.pnl>0}),L=d.filter(function(t){return t.pnl<0}),L1=[];
+  h+='<div style="font-size:14px;line-height:1.6;margin-top:10px">';
+  if(W.length>=3){var mr=W.map(function(t){return t.mae/t.sl}),p90=pctl(mr,0.9);
+    if(p90<0.6)h+='<div>✂️ Tes trades gagnants vont rarement à plus de <b>'+Math.round(p90*100)+' %</b> de ton stop. Tu pourrais <b>resserrer ton stop d\'environ '+Math.round((1-p90-0.1)*100)+' %</b> et prendre plus de contrats pour le même risque.</div>';
+    else if(p90>0.9)h+='<div>⚠️ Tes gagnants frôlent souvent ton stop (jusqu\'à '+Math.round(p90*100)+' %). Ton stop est juste : beaucoup de trades auraient pu sortir de peu.</div>';
+    else h+='<div>✅ Ton stop est bien placé : tes gagnants utilisent jusqu\'à '+Math.round(p90*100)+' % de ta marge.</div>';
+    var left=W.map(function(t){return Math.max(0,t.mfe/t.sl-(t.r||0))}),lm=left.reduce(function(x,y){return x+y},0)/left.length;
+    if(lm>0.3)h+='<div>💰 Tu laisses en moyenne <b>'+lm.toFixed(1)+'R</b> sur la table sur tes gagnants : tu sors trop tôt.</div>';
+  }
+  if(L.length>=3){L1=L.filter(function(t){return t.mfe>=t.sl});if(L1.length)h+='<div>🔁 <b>'+pct(L1.length/L.length)+'</b> de tes pertes étaient allées à +1R avant de revenir. Mettre ton stop à break-even à +1R les aurait évitées.</div>'}
+  var bestK=null;for(var k=1;k<=5;k+=0.5){var e=d.map(function(t){return t.mfe>=k*t.sl?k:-1}).reduce(function(x,y){return x+y},0)/d.length;if(!bestK||e>bestK.e)bestK={k:k,e:e}}
+  h+='<div>🎯 TP fixe le plus rentable sur tes trades : <b>'+bestK.k+'R</b>, soit une espérance d\'environ '+bestK.e.toFixed(2)+'R par trade (estimation).</div></div></div>';
+  return h;
+}
+
+// --- Trades manqués
+var MKEY2='jt_missed_v1',missed=load(MKEY2,[]),mf={reason:'Peur'};
+var REASONS=['Peur','Hésitation','Pas devant l\'écran','Doute sur le biais','Déjà en perte'];
+function anaMissed(){
+  var tot=missed.reduce(function(x,m){return x+m.r},0),risk=parseFloat(prefs.risk)||100;
+  var h='<div class="card"><b>👻 Trades manqués</b><div class="mut" style="font-size:13px;margin-top:4px">Les setups valides que tu as vus mais pas pris. Ce que l\'hésitation te coûte.</div>';
+  if(missed.length)h+='<div class="grid" style="margin-top:10px"><div class="stat"><div class="l">'+missed.length+' trade'+(missed.length>1?'s':'')+' manqué'+(missed.length>1?'s':'')+'</div><div class="v '+cls(tot)+'">'+(tot>0?'+':'')+tot.toFixed(1)+'R</div></div><div class="stat"><div class="l">Soit environ</div><div class="v '+cls(tot)+'">'+money(tot*risk)+'</div></div></div>';
+  var rc={};missed.forEach(function(m){rc[m.reason]=(rc[m.reason]||0)+1});var top=Object.keys(rc).sort(function(a,b){return rc[b]-rc[a]})[0];
+  if(top&&tot>0)h+='<div class="warn" style="margin-top:10px">Ton hésitation t\'a coûté environ <b>'+money(tot*risk).replace('+','')+'</b>. Raison principale : <b>'+esc(top)+'</b>.</div>';
+  h+='<div class="label">Setup</div><div class="chips" id="mfSetup">'+SETUPS.map(function(x){return '<div class="chip'+(mf.setup===x?' on':'')+'">'+x+'</div>'}).join('')+'</div>';
+  h+='<div class="label">Pourquoi tu ne l\'as pas pris</div><div class="chips" id="mfReason">'+REASONS.map(function(x){return '<div class="chip'+(mf.reason===x?' on':'')+'">'+x+'</div>'}).join('')+'</div>';
+  h+='<div class="label">Résultat qu\'il aurait fait (en R)</div><input class="inp2" id="mfR" type="number" inputmode="decimal" placeholder="2 ou -1"><button class="save" id="mfSave">Ajouter le trade manqué</button>';
+  h+=missed.slice().reverse().slice(0,15).map(function(m){return '<div class="tr" style="margin-top:8px"><div class="dot" style="background:var(--be)"></div><div class="m"><div class="t">'+esc(m.setup||'Setup')+'</div><div class="s">'+esc(m.reason)+' · '+m.date.split('-').reverse().join('/')+'</div></div><div class="p '+cls(m.r)+'">'+(m.r>0?'+':'')+m.r+'R</div><button class="del" data-md="'+m.id+'">✕</button></div>'}).join('');
+  return h+'</div>';
+}
+function bindMissed(){
+  if(!$('mfSave'))return;
+  Array.prototype.forEach.call($('mfSetup').children,function(c){c.onclick=function(){mf.setup=c.textContent;mark($('mfSetup'),mf.setup)}});
+  Array.prototype.forEach.call($('mfReason').children,function(c){c.onclick=function(){mf.reason=c.textContent;mark($('mfReason'),mf.reason)}});
+  $('mfSave').onclick=function(){var r=parseFloat($('mfR').value);if(isNaN(r))return toast('Indique le résultat en R');missed.push({id:Date.now(),date:parisNow().date,setup:mf.setup||'',reason:mf.reason,r:r});save(MKEY2,missed);renderAna();toast('👻 Trade manqué noté')};
+  Array.prototype.forEach.call($('sub-ana').querySelectorAll('[data-md]'),function(b){b.onclick=function(){if(confirm('Supprimer ?')){missed=missed.filter(function(m){return String(m.id)!==b.dataset.md});save(MKEY2,missed);renderAna()}}});
+}
+function renderAna(){
+  var el=$('sub-ana');el.innerHTML=anaMC()+anaTwin()+anaRev()+anaOpt()+anaMissed();
+  Array.prototype.forEach.call(el.querySelectorAll('#mcAcc .chip'),function(c){c.onclick=function(){mc.acc=+c.dataset.i;mc.goal='';renderAna()}});
+  if($('mcRisk'))$('mcRisk').onchange=function(){mc.risk=this.value;renderAna()};
+  if($('mcGoal'))$('mcGoal').onchange=function(){mc.goal=this.value;renderAna()};
+  bindMissed();
+}
 
 // ===== Hors connexion =====
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
