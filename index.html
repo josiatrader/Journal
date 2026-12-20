@@ -215,8 +215,8 @@ nav .plus{color:#6d727b}
   </div>
   <div class="grid">
     <div class="stat"><div class="l">Winrate</div><div class="v" id="hWr">—</div></div>
-    <div class="stat"><div class="l">R moyen</div><div class="v" id="hR">—</div></div>
-    <div class="stat"><div class="l">Plan respecté</div><div class="v" id="hPlan">—</div></div>
+    <div class="stat"><div class="l">R moyen</div><div class="v" id="hR">—</div><div class="l" id="hRs" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
+    <div class="stat"><div class="l">Plan respecté</div><div class="v" id="hPlan">—</div><div class="l" id="hPlans" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
     <div class="stat"><div class="l">Série discipline 🔥</div><div class="v" id="hStreak">0</div></div>
   </div>
   <div id="contract" style="margin-top:12px"></div>
@@ -619,14 +619,24 @@ function bindDel(root){
   Array.prototype.forEach.call(root.querySelectorAll('.ph'),function(b){b.onclick=function(){getPhoto(b.dataset.ph).then(function(d){if(!d)return toast('Capture introuvable');$('viewerImg').src=d;$('viewer').classList.add('on')}).catch(function(){toast('Capture introuvable')})}});
 }
 
+// Trades sans risque noté (ex. import TopstepX) : 1R = ta perte moyenne sur ces trades
+var R1=0;
+function estR(){
+  var nr=trades.filter(function(t){return !(t.risk>0)}),ls=nr.filter(function(t){return t.pnl<0});
+  R1=ls.length?-ls.reduce(function(a,t){return a+t.pnl},0)/ls.length:0;
+  nr.forEach(function(t){if(R1){t.r=t.pnl/R1;t.rEst=true}else{t.r=null;delete t.rEst}});
+}
 function render(){
+  estR();
   renderHomeExtras();renderMore();
   var a=calc(trades),today=parisNow().date,tt=trades.filter(function(t){return t.date===today});
   $('kzNow').textContent=currentKz();
   renderEq();
   $('hWr').textContent=a.n?pct(a.wr):'—';
-  $('hR').textContent=a.r!==null?a.r.toFixed(2)+'R':'—';
+  $('hR').textContent=a.r!==null?a.r.toFixed(2).replace('.',',')+'R':'—';
   $('hPlan').textContent=a.pn?pct(a.plan):'—';
+  $('hRs').textContent=R1&&trades.some(function(t){return t.rEst})?'1R = ta perte moy. ('+Math.round(R1)+' $)':'';
+  $('hPlans').textContent=a.pn?'sur '+a.pn+' trade'+(a.pn>1?'s':'')+' noté'+(a.pn>1?'s':''):'Réponds « Plan respecté » en notant tes trades';
   $('hStreak').textContent=streak();
   var tp=tt.reduce(function(s,t){return s+t.pnl},0);
   $('tPnl').textContent=money(tp);$('tPnl').className='p '+cls(tp);
@@ -1075,7 +1085,7 @@ function simulate(rs,risk,start,peak0,mll,goal,N,H){
 }
 function anaMC(){
   var rs=trades.filter(function(t){return t.r!==null&&t.r!==undefined&&isFinite(t.r)}).map(function(t){return t.r});
-  var h='<div class="card"><b>🎲 Probabilité de réussir ton compte</b><div class="mut" style="font-size:13px;margin-top:4px">10 000 simulations à partir de tes vrais résultats en R.</div>';
+  var h='<div class="card"><b>🎲 Probabilité de réussir ton compte</b><div class="mut" style="font-size:13px;margin-top:4px">10 000 simulations à partir de tes vrais résultats en R.'+(R1&&trades.some(function(t){return t.rEst})?' Pour les trades importés, 1R = ta perte moyenne ('+Math.round(R1)+' $).':'')+'</div>';
   if(rs.length<10)return h+'<div class="warn" style="margin-top:10px">Note au moins 10 trades avec le risque renseigné pour activer la simulation ('+rs.length+'/10).</div></div>';
   var A=accts.filter(function(a){return +a.mll});if(!A.length)return h+'<div class="mut" style="margin-top:8px">Ajoute un compte avec sa perte max (Plus › Comptes).</div></div>';
   if(mc.acc>=A.length)mc.acc=0;var a=A[mc.acc],st=accStat(a);
