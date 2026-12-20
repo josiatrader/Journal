@@ -402,6 +402,9 @@ nav .plus{color:#6d727b}
     <div class="chips" id="impAcc"></div>
     <button class="btn2" id="impTsx">📥 Choisir le fichier CSV TopstepX</button>
     <input type="file" id="tsxIn" accept=".csv,text/csv,text/plain" style="display:none">
+    <div class="label">Ou colle le contenu du CSV</div>
+    <textarea id="tsxTxt" rows="3" placeholder="Id,ContractName,EnteredAt,…"></textarea>
+    <button class="btn2" id="tsxPaste">📋 Importer le texte collé</button>
   </div>
   </div>
 </section>
@@ -848,6 +851,8 @@ function importTsx(txt,acc){
   return added.length;
 }
 $('impTsx').onclick=function(){$('tsxIn').click()};
+$('tsxPaste').onclick=function(){var t=$('tsxTxt').value;var go=function(txt){try{var n=importTsx(txt,impAccSel);render();$('tsxTxt').value='';toast(n?'📥 '+n+' trade'+(n>1?'s':'')+' importé'+(n>1?'s':''):'Rien de nouveau : tout est déjà importé')}catch(x){toast('Texte TopstepX invalide'+(typeof x==='string'?' ('+x+')':''))}};
+  if(t.trim())return go(t);if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(c){if(c&&c.trim())go(c);else toast('Colle d\'abord le texte dans la case')}).catch(function(){toast('Colle d\'abord le texte dans la case')});else toast('Colle d\'abord le texte dans la case')};
 $('tsxIn').onchange=function(e){var f=e.target.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){try{var n=importTsx(r.result,impAccSel);render();toast(n?'📥 '+n+' trade'+(n>1?'s':'')+' importé'+(n>1?'s':''):'Rien de nouveau : tout est déjà importé')}catch(x){toast('Fichier TopstepX invalide'+(typeof x==='string'?' ('+x+')':''))}};r.readAsText(f)};
 $('consInput').onchange=function(){prefs.cons=+this.value||40;save(PKEY,prefs);render()};
 $('wipe').onclick=function(){if(confirm('Effacer TOUS les trades ? Fais une sauvegarde avant.')){trades=[];save(KEY,trades);render();toast('Journal effacé')}};
