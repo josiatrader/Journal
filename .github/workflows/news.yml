@@ -1,0 +1,41 @@
+name: Calendrier économique
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer et fusionner les annonces de la semaine
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, os
+          def get(u):
+              try:
+                  req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+                  return json.load(urllib.request.urlopen(req, timeout=30))
+              except Exception as e:
+                  print("skip", u, e); return []
+          old = json.load(open("news.json")) if os.path.exists("news.json") else []
+          new = get("https://nfs.faireconomy.media/ff_calendar_thisweek.json")
+          keep = {}
+          for e in old + new:
+              if e.get("impact") not in ("High", "Medium"): continue
+              k = e["date"] + "|" + e["country"] + "|" + e["title"]
+              keep[k] = {x: e.get(x, "") for x in ("title", "country", "date", "impact", "forecast", "previous", "actual")}
+          out = sorted(keep.values(), key=lambda e: e["date"])
+          json.dump(out, open("news.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          print(len(out), "annonces")
+          PY
+      - name: Enregistrer
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add news.json
+          git diff --cached --quiet || git commit -m "Annonces économiques"
+          git push origin HEAD:main
+          git push origin HEAD:gh-pages --force
