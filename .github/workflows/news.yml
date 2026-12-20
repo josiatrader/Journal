@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: "17 */3 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["news.json", "news-meta.json"]
 permissions:
   contents: write
 jobs:
@@ -10,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Récupérer et fusionner les annonces de la semaine
         run: |
           python3 - <<'PY'
@@ -29,13 +34,16 @@ jobs:
               keep[k] = {x: e.get(x, "") for x in ("title", "country", "date", "impact", "forecast", "previous", "actual")}
           out = sorted(keep.values(), key=lambda e: e["date"])
           json.dump(out, open("news.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          import datetime
+          json.dump({"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "count": len(out), "fetched": len(new)}, open("news-meta.json", "w"))
           print(len(out), "annonces")
           PY
       - name: Enregistrer
         run: |
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
-          git add news.json
+          git add news.json news-meta.json
           git diff --cached --quiet || git commit -m "Annonces économiques"
+          git pull --rebase origin main || true
           git push origin HEAD:main
           git push origin HEAD:gh-pages --force
