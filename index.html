@@ -192,6 +192,32 @@ nav .plus{color:#6d727b}
 .pin .pk button:active{background:rgba(217,178,106,.3)}
 .pin .pk button.t{border:0;background:none;font-size:15px;color:var(--mut)}
 .pin .pf{margin-top:26px;background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer}
+.aib{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid rgba(241,207,138,.6);background:radial-gradient(circle at 35% 30%,#f6dca0,#c99a4c 55%,#7a5a24);box-shadow:0 0 0 0 rgba(217,178,106,.5),0 10px 30px rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center;font-size:26px;cursor:pointer;animation:aiPulse 3.2s infinite}
+.aib.on{display:flex}
+.aib .dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:var(--loss);border:2px solid #060708;display:none}
+.aib.new .dot{display:block}
+@keyframes aiPulse{0%{box-shadow:0 0 0 0 rgba(217,178,106,.45),0 10px 30px rgba(0,0,0,.6)}70%{box-shadow:0 0 0 14px rgba(217,178,106,0),0 10px 30px rgba(0,0,0,.6)}100%{box-shadow:0 0 0 0 rgba(217,178,106,0),0 10px 30px rgba(0,0,0,.6)}}
+.ais{position:fixed;inset:0;z-index:40;background:#060708;display:none;flex-direction:column}
+.ais.on{display:flex}
+.ais .hd{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.ais .hd .av{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6dca0,#c99a4c 55%,#7a5a24);display:flex;align-items:center;justify-content:center;font-size:18px}
+.ais .hd b{font-size:17px}.ais .hd .x{margin-left:auto;background:none;border:0;color:var(--mut);font-size:15px;cursor:pointer;padding:8px}
+.ais .ms{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.ais .m{max-width:86%;padding:11px 14px;border-radius:18px;margin-bottom:10px;font-size:15px;line-height:1.5;word-wrap:break-word}
+.ais .m.u{margin-left:auto;background:var(--acc);color:#17120a;border-bottom-right-radius:6px}
+.ais .m.a{background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.ais .m.a ul{margin:6px 0;padding-left:18px}.ais .m.a p{margin:0 0 8px}.ais .m.a p:last-child{margin:0}
+.ais .pr{border:1px solid rgba(217,178,106,.5);background:rgba(217,178,106,.07);border-radius:14px;padding:12px;margin:-2px 0 12px;max-width:86%;font-size:14px}
+.ais .pr button{margin-top:10px;width:100%;padding:11px;border-radius:12px;border:0;background:var(--acc);color:#17120a;font-weight:800;font-size:15px;cursor:pointer}
+.ais .pr.done button{background:var(--card2);color:var(--mut)}
+.ais .qk{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px}
+.ais .qk div{white-space:nowrap;border:1px solid var(--line);border-radius:20px;padding:8px 12px;font-size:13px;color:var(--txt);background:var(--card);cursor:pointer}
+.ais .in{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.ais .in textarea{flex:1;resize:none;border-radius:20px;padding:11px 14px;font-size:16px;max-height:120px}
+.ais .in button{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#17120a;font-size:20px;font-weight:800;cursor:pointer;align-self:flex-end}
+.ais .ty span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mut);animation:aiTy 1s infinite}
+.ais .ty span:nth-child(2){animation-delay:.15s}.ais .ty span:nth-child(3){animation-delay:.3s}
+@keyframes aiTy{0%,60%,100%{opacity:.3}30%{opacity:1}}
 </style>
 </head>
 <body>
@@ -391,6 +417,18 @@ nav .plus{color:#6d727b}
     <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
   </div>
   <div class="card">
+    <b>✨ Jarvis, ton assistant IA</b>
+    <div class="mut" style="font-size:13px;margin-top:4px;line-height:1.45">Analyse tes trades, te briefe chaque jour, te prévient avant une erreur et ajuste tes règles (avec ton accord). Fonctionne avec ta clé API Anthropic (console.anthropic.com). Ta clé reste sur ce téléphone. Tes stats sont envoyées à Anthropic quand Jarvis travaille.</div>
+    <div class="label">Clé API</div>
+    <input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <div class="label">Cerveau</div>
+    <div class="seg2" id="aiModel"><div class="sbtn neutral" data-v="claude-sonnet-5-5">Puissant</div><div class="sbtn neutral" data-v="claude-haiku-5-5">Rapide &amp; éco</div></div>
+    <div class="label">Jarvis prend l'initiative</div>
+    <div class="seg2" id="aiPro"><div class="sbtn neutral" data-v="1">Oui</div><div class="sbtn neutral" data-v="0">Non, seulement si je demande</div></div>
+    <button class="btn2" id="aiTest">⚡ Tester la connexion</button>
+    <button class="btn2 danger" id="aiOff">Désactiver Jarvis et oublier la clé</button>
+  </div>
+  <div class="card">
     <b>🔒 Code d'accès</b>
     <div class="mut" style="font-size:13px;margin-top:4px" id="pinInfo"></div>
     <button class="btn2" id="pinSet"></button>
@@ -431,6 +469,10 @@ nav .plus{color:#6d727b}
 </div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt="Capture du trade"></div>
 <div class="toast" id="toast"></div>
+<div class="aib" id="aiBtn"><span>✨</span><i class="dot"></i></div>
+<div class="ais" id="aiSheet"><div class="hd"><div class="av">✨</div><div><b>Jarvis</b><div class="mut" style="font-size:12px">Ton assistant de trading</div></div><button class="x" id="aiClear">Effacer</button><button class="x" id="aiClose" style="margin-left:0;font-size:22px">✕</button></div>
+<div class="ms" id="aiMs"></div><div class="qk" id="aiQk"></div>
+<div class="in"><textarea id="aiIn" rows="1" placeholder="Demande-moi n'importe quoi…"></textarea><button id="aiSend">↑</button></div></div>
 <div class="pin" id="pin"><div class="pi">🔒</div><h2 id="pinT">Journal PRO</h2><div class="pm" id="pinM">Entre ton code</div><div class="pd" id="pinD"></div>
 <div class="pk" id="pinK"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="t" id="pinX"></button><button>0</button><button class="t" id="pinB">⌫</button></div>
 <button class="pf" id="pinF">Code oublié ?</button></div>
@@ -544,6 +586,7 @@ $('saveBtn').onclick=function(){
   var lk=checkTilt();
   if(lk)msg='🛑 '+lk;
   toast(msg);resetForm();go('home');
+  if(window.aiHook)window.aiHook('trade',t);
 };
 
 function rated(t){return t.plan===true||t.plan===false}
@@ -1310,6 +1353,105 @@ function renderAna(){
   if($('mcGoal'))$('mcGoal').onchange=function(){mc.goal=this.value;renderAna()};
   bindMissed();bindGoals(el);
 }
+
+// ===== Jarvis (assistant IA) =====
+(function(){
+var AIK='jt_ai_v1',AIC='jt_aichat_v1';
+var ai=load(AIK,{key:'',model:'claude-sonnet-5-5',pro:true,brief:''}),chat=load(AIC,[]),busy=false;
+function saveAi(){save(AIK,ai)}function saveChat(){chat=chat.slice(-40);save(AIC,chat)}
+function on(){return !!ai.key}
+function md(t){t=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');var out=[],ul=false;t.split('\n').forEach(function(l){var m=l.match(/^\s*[-•*]\s+(.*)/);if(m){if(!ul){out.push('<ul>');ul=true}out.push('<li>'+m[1]+'</li>')}else{if(ul){out.push('</ul>');ul=false}if(l.trim())out.push('<p>'+l+'</p>')}});if(ul)out.push('</ul>');return out.join('')}
+// --- Contexte envoyé à Jarvis : stats calculées + derniers trades (jamais de clé, jamais de photo)
+function context(){
+  var s=sorted(),a=calc(s),today=parisNow().date,tw=monday(today);
+  var grp=function(f){var o={};s.forEach(function(t){var k=f(t);if(!k)return;o[k]=o[k]||[];o[k].push(t)});var r={};Object.keys(o).forEach(function(k){var c=calc(o[k]);r[k]={n:c.n,winrate:Math.round(c.wr*100),pnl:Math.round(c.pnl)}});return r};
+  var days={};s.forEach(function(t){days[t.date]=(days[t.date]||0)+t.pnl});
+  var G=goalsData(),rv=revStats(),B=prefs.big,pays=cash.filter(function(c){return c.type==='Payout reçu'}).reduce(function(x,c){return x+c.amt},0);
+  return {
+    maintenant:today+' '+parisNow().hm+' (Paris)',killzone_actuelle:currentKz(),
+    global:{trades:a.n,winrate:Math.round(a.wr*100),pnl_total:Math.round(a.pnl),r_moyen:a.r!==null?+a.r.toFixed(2):null,un_R_en_dollars:Math.round(R1)||null,plan_respecte_pct:a.pn?Math.round(a.plan*100):null},
+    par_actif:grp(function(t){return t.asset}),par_sens:grp(function(t){return t.dir}),par_killzone:grp(function(t){return t.kz}),par_setup:grp(function(t){return t.setup}),par_compte:grp(function(t){return t.acc}),
+    pnl_par_jour:days,
+    apres_perte:{n:rv.a.n,pnl:Math.round(rv.a.pnl)},
+    objectifs_calcules:G?{cibles:G.T.map(function(x){return x.t+' : '+x.now+' -> '+x.to}),regles:G.G.map(function(g){return g.rule+' (impact historique +'+Math.round(g.imp)+' $)'+(g.week?' ; cette semaine '+g.week.ok+'/'+g.week.n+' jours':'')})}:null,
+    objectif_semaine:prefs.goals[tw]||null,
+    grand_objectif:B?{montant:B.amt,avant_le:B.date,compte:B.mode==='net'?'payouts moins frais':'payouts',deja:Math.round(pays)}:null,
+    regles_anti_tilt:prefs.tilt,comptes:accts.map(function(x){return {nom:x.name,taille_k:x.size,perte_max:x.mll,objectif:x.target}}),
+    trades_du_jour:s.filter(function(t){return t.date===today}).map(slim),
+    derniers_trades:s.slice(-25).map(slim)
+  };
+}
+function slim(t){var o={date:t.date,heure:t.time,actif:t.asset,sens:t.dir,pnl:t.pnl,kz:t.kz};if(t.r!==null&&t.r!==undefined)o.r=+(+t.r).toFixed(2);if(t.risk)o.risque=t.risk;if(t.setup)o.setup=t.setup;if(t.plan===true||t.plan===false)o.plan=t.plan;if(t.emo)o.emotion=t.emo;if(t.errs&&t.errs.length)o.erreurs=t.errs;if(t.qty)o.contrats=t.qty;if(t.note&&!t.imp)o.note=t.note.slice(0,140);return o}
+var SYS="Tu es Jarvis, l'assistant personnel de trading intégré à l'app Journal PRO, sur le téléphone de trading de l'utilisateur. Il fait du day trading de futures (souvent en micro : MGC, MES, MNQ) sur des comptes de prop firms (Topstep, Lucid), méthode ICT/SMC (killzones, sweeps, FVG). "+
+"Ton rôle : le rendre plus rentable et plus discipliné, comme un coach de performance qui connaît tous ses chiffres. Tu anticipes, tu repères les schémas qui coûtent de l'argent, tu proposes des règles concrètes et mesurables. "+
+"Style : français, tutoiement, direct, chaleureux mais exigeant. Réponses courtes faites pour un écran de téléphone : 2 à 6 lignes ou une petite liste, chiffres précis tirés des données. Pas de blabla, pas de jargon inutile. Utilise **gras** pour l'essentiel. "+
+"Règles : base-toi uniquement sur les données fournies et dis-le si elles manquent. Ne donne jamais de signal d'achat/vente ni de prévision de marché : tu travailles sur son process, sa discipline, sa gestion du risque. Si tu vois une journée qui dérape (pertes en série, revanche, dépassement de limites), dis-le clairement et propose une pause. "+
+"Tu peux proposer des changements de réglages avec les outils : ils ne s'appliquent que si l'utilisateur appuie sur Valider. N'utilise un outil que si c'est vraiment utile. Les montants sont en dollars.";
+var TOOLS=[
+ {name:'proposer_regles_anti_tilt',description:"Proposer de nouvelles règles anti-tilt (l'app se bloque quand une limite est atteinte). 0 = règle désactivée.",input_schema:{type:'object',properties:{pertes_affilee:{type:'integer',description:'Nombre de pertes d\'affilée avant blocage'},pause_min:{type:'integer',description:'Durée du blocage en minutes'},perte_max_jour:{type:'number',description:'Perte max par jour en $'},trades_max_jour:{type:'integer',description:'Nombre max de trades par jour'},raison:{type:'string'}},required:['raison']}},
+ {name:'proposer_objectif_semaine',description:"Proposer un objectif de la semaine (une règle courte et mesurable affichée sur l'accueil).",input_schema:{type:'object',properties:{objectif:{type:'string',description:'Max 70 caractères'},semaine_prochaine:{type:'boolean'},raison:{type:'string'}},required:['objectif','raison']}}
+];
+function call(msgs,maxTok){
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:ai.model||'claude-sonnet-5-5',max_tokens:maxTok||900,system:SYS+"\n\nDonnées actuelles de l'utilisateur (JSON) :\n"+JSON.stringify(context()),tools:TOOLS,messages:msgs})})
+  .then(function(r){return r.json().then(function(j){if(!r.ok){var m=j&&j.error&&j.error.message||('Erreur '+r.status);if(r.status===401)m='Clé API refusée. Vérifie-la dans Réglages.';if(r.status===429)m='Trop de demandes ou crédit épuisé. Réessaie dans un moment.';if(r.status===400&&/credit/i.test(m))m='Crédit Anthropic épuisé : recharge sur console.anthropic.com.';throw new Error(m)}return j})},function(){throw new Error('Pas de connexion à Jarvis. Vérifie ton réseau.')});
+}
+function history(){var h=[];chat.forEach(function(m){var txt=(m.text||'')+(m.props&&m.props.length?'\n[Propositions faites : '+m.props.map(function(p){return p.label+(p.done?' (validée)':'')}).join(' ; ')+']':'');if(!txt.trim())return;var role=m.role==='a'?'assistant':'user',last=h[h.length-1];if(last&&last.role===role)last.content+='\n\n'+txt;else h.push({role:role,content:txt})});while(h.length&&h[0].role!=='user')h.shift();h=h.slice(-16);while(h.length&&h[0].role!=='user')h.shift();return h}
+function propLabel(name,i){if(name==='proposer_regles_anti_tilt'){var p=[];if(i.pertes_affilee!==undefined)p.push(i.pertes_affilee+' pertes d\'affilée → pause '+(i.pause_min||prefs.tilt.mins)+' min');if(i.perte_max_jour!==undefined)p.push('perte max/jour '+i.perte_max_jour+' $');if(i.trades_max_jour!==undefined)p.push('max '+i.trades_max_jour+' trades/jour');return '🛑 Règles anti-tilt : '+(p.join(', ')||'inchangées')}
+  return '🎯 Objectif de la semaine'+(i.semaine_prochaine?' prochaine':'')+' : '+i.objectif}
+function ask(text,hidden,maxTok){
+  if(!on()||busy)return Promise.resolve();busy=true;
+  chat.push({role:hidden?'user':'u',text:text,hidden:!!hidden});saveChat();draw(true);
+  return call(history(),maxTok).then(function(j){
+    var txt='',props=[];(j.content||[]).forEach(function(c){if(c.type==='text')txt+=c.text;else if(c.type==='tool_use')props.push({name:c.name,input:c.input,label:propLabel(c.name,c.input||{}),why:(c.input||{}).raison||''})});
+    chat.push({role:'a',text:txt.trim(),props:props,t:Date.now()});saveChat();busy=false;draw();
+    if(!$('aiSheet').classList.contains('on'))$('aiBtn').classList.add('new');
+  }).catch(function(e){busy=false;chat.push({role:'a',text:'⚠️ '+e.message,err:true});saveChat();draw()});
+}
+function apply(mi,pi){var p=chat[mi].props[pi],i=p.input||{};
+  if(p.name==='proposer_regles_anti_tilt'){if(i.pertes_affilee!==undefined)prefs.tilt.losses=+i.pertes_affilee;if(i.pause_min!==undefined)prefs.tilt.mins=+i.pause_min;if(i.perte_max_jour!==undefined)prefs.tilt.day=+i.perte_max_jour;if(i.trades_max_jour!==undefined)prefs.tilt.max=+i.trades_max_jour;
+    ['tLoss','tMins','tDay','tMax'].forEach(function(id){var k={tLoss:'losses',tMins:'mins',tDay:'day',tMax:'max'}[id];$(id).value=prefs.tilt[k]||0})}
+  else if(p.name==='proposer_objectif_semaine'){var tw=monday(parisNow().date);prefs.goals[i.semaine_prochaine?addDays(tw,7):tw]=String(i.objectif||'').slice(0,90)}
+  save(PKEY,prefs);p.done=true;saveChat();render();draw();toast('✅ Appliqué')}
+function draw(typing){
+  var h='';if(!chat.length)h='<div class="m a">'+md("Salut, moi c'est **Jarvis**. Je connais tous tes trades. Demande-moi ce qui te coûte de l'argent, prépare ta journée avec moi ou fais ton débrief.")+'</div>';
+  chat.forEach(function(m,mi){if(m.hidden)return;h+='<div class="m '+(m.role==='u'?'u':'a')+'">'+(m.role==='u'?esc(m.text).replace(/\n/g,'<br>'):md(m.text||'…'))+'</div>';
+    (m.props||[]).forEach(function(p,pi){h+='<div class="pr'+(p.done?' done':'')+'"><b>'+esc(p.label)+'</b>'+(p.why?'<div class="mut" style="font-size:13px;margin-top:4px">'+esc(p.why)+'</div>':'')+'<button data-ap="'+mi+','+pi+'"'+(p.done?' disabled':'')+'>'+(p.done?'✓ Appliqué':'Valider')+'</button></div>'})});
+  if(typing||busy)h+='<div class="m a ty"><span></span><span></span><span></span></div>';
+  var el=$('aiMs');el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  Array.prototype.forEach.call(el.querySelectorAll('[data-ap]'),function(b){b.onclick=function(){var x=b.dataset.ap.split(',');apply(+x[0],+x[1])}});
+}
+var QK=['☀️ Prépare ma journée','💸 Qu\'est-ce qui me coûte le plus ?','📊 Débrief de ma semaine','🏆 Je suis dans les temps pour mon objectif ?','🛑 Règles anti-tilt idéales pour moi'];
+$('aiQk').innerHTML=QK.map(function(q){return '<div>'+q+'</div>'}).join('');
+Array.prototype.forEach.call($('aiQk').children,function(c){c.onclick=function(){ask(c.textContent.replace(/^\S+\s/,''))}});
+function openS(){$('aiSheet').classList.add('on');$('aiBtn').classList.remove('new');draw()}
+$('aiBtn').onclick=openS;$('aiClose').onclick=function(){$('aiSheet').classList.remove('on')};
+$('aiClear').onclick=function(){if(confirm('Effacer la conversation ?')){chat=[];saveChat();draw()}};
+$('aiSend').onclick=function(){var v=$('aiIn').value.trim();if(!v)return;$('aiIn').value='';$('aiIn').style.height='';ask(v)};
+$('aiIn').oninput=function(){this.style.height='';this.style.height=Math.min(120,this.scrollHeight)+'px'};
+// --- Réglages
+function ui(){$('aiBtn').classList.toggle('on',on());$('aiKey').value=ai.key?'••••••••••••'+ai.key.slice(-4):'';mark($('aiModel'),ai.model);mark($('aiPro'),ai.pro?'1':'0')}
+$('aiKey').onfocus=function(){if(ai.key)this.value=''};
+$('aiKey').onchange=function(){var v=this.value.trim();if(v&&v.indexOf('•')<0){ai.key=v;saveAi();toast('✨ Clé enregistrée sur ce téléphone')}ui()};
+$('aiKey').onblur=function(){ui()};
+Array.prototype.forEach.call($('aiModel').children,function(c){c.onclick=function(){ai.model=c.dataset.v;saveAi();ui()}});
+Array.prototype.forEach.call($('aiPro').children,function(c){c.onclick=function(){ai.pro=c.dataset.v==='1';saveAi();ui()}});
+$('aiTest').onclick=function(){if(!on())return toast('Colle d\'abord ta clé API');toast('⚡ Test en cours…');
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:ai.model,max_tokens:5,messages:[{role:'user',content:'ok'}]})})
+  .then(function(r){return r.json().then(function(j){if(r.ok)toast('✅ Jarvis est connecté');else toast('❌ '+(r.status===401?'Clé refusée':(j.error&&j.error.message)||'Erreur '+r.status))})}).catch(function(){toast('❌ Pas de connexion')})};
+$('aiOff').onclick=function(){if(confirm('Désactiver Jarvis, oublier la clé et effacer la conversation ?')){ai={key:'',model:ai.model,pro:ai.pro,brief:''};saveAi();chat=[];saveChat();ui();toast('Jarvis désactivé')}};
+// --- Initiative : brief du jour à l'ouverture + réaction après chaque trade
+function brief(){if(!on()||!ai.pro)return;var d=parisNow().date;if(ai.brief===d||!trades.length)return;ai.brief=d;saveAi();
+  ask("[Ouverture de l'app] Fais-moi mon brief du jour en 4 lignes max : ce que je dois faire et éviter aujourd'hui d'après mes stats et mes derniers jours, et ma limite de la journée.",true,500)}
+window.aiHook=function(kind,t){if(!on()||!ai.pro||kind!=='trade')return;
+  var today=parisNow().date,tt=trades.filter(function(x){return x.date===today});
+  var losses=0;for(var i=tt.length-1;i>=0&&tt[i].pnl<0;i--)losses++;
+  var flag=t.pnl<0||tt.length>=3||(t.errs&&t.errs.length)||t.emo==='Revanche'||t.emo==='FOMO'||t.plan===false;
+  if(!flag)return;
+  ask('[Trade noté] '+JSON.stringify(slim(t))+" — "+tt.length+' trade(s) aujourd\'hui, '+losses+" perte(s) d'affilée. Réagis en 2-3 lignes : est-ce que je dois continuer ou m'arrêter, et pourquoi d'après mes chiffres.",true,350)};
+ui();setTimeout(brief,1500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(brief,800)});
+})();
 
 // ===== Hors connexion =====
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
