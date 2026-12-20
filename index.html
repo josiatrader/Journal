@@ -203,6 +203,7 @@ nav .plus{color:#6d727b}
 <main>
 <!-- ACCUEIL -->
 <section class="view on" id="v-home">
+  <div id="bigGoal"></div>
   <div id="homeBanners"></div>
   <div class="card">
     <div class="mut" style="font-size:13px" id="hLbl">P&amp;L</div>
@@ -1012,9 +1013,57 @@ function renderWeekly(){
   $('goalIn').onchange=function(){prefs.goals[nw]=this.value.trim();save(PKEY,prefs);toast('🎯 Objectif enregistré')};
 }
 
+// ===== Grand objectif (payouts) =====
+var bigEdit=false;
+function fmtD(d){return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+function renderBig(){
+  var B=prefs.big,el=$('bigGoal'),h;
+  if(!B||bigEdit){
+    var dflt=addDays(parisNow().date,180);
+    h='<div class="card" style="border-color:rgba(217,178,106,.5)"><b>🏆 Mon grand objectif</b><div class="mut" style="font-size:13px;margin-top:4px">Le montant que tu veux encaisser en payouts, et la date limite.</div>'+
+      '<div class="mini" style="margin-top:10px"><div><div class="label" style="margin-top:0">Montant ($)</div><input class="inp2" id="bgAmt" type="number" inputmode="decimal" placeholder="10000" value="'+(B?B.amt:'')+'"></div><div><div class="label" style="margin-top:0">Avant le</div><input class="inp2" id="bgDate" type="date" value="'+(B?B.date:dflt)+'"></div></div>'+
+      '<div class="label">Je compte</div><div class="seg2" id="bgMode"><div class="sbtn neutral'+(!B||B.mode!=='net'?' on':'')+'" data-v="pay">Payouts reçus</div><div class="sbtn neutral'+(B&&B.mode==='net'?' on':'')+'" data-v="net">Payouts − frais</div></div>'+
+      '<button class="save" id="bgSave">Je fixe mon objectif</button>'+(B?'<button class="btn2" id="bgCancel">Annuler</button><button class="btn2 danger" id="bgDel">Supprimer l\'objectif</button>':'')+'</div>';
+    el.innerHTML=h;var mode=B&&B.mode==='net'?'net':'pay';
+    Array.prototype.forEach.call($('bgMode').children,function(c){c.onclick=function(){mode=c.dataset.v;mark($('bgMode'),mode)}});
+    $('bgSave').onclick=function(){var a=parseFloat($('bgAmt').value),d=$('bgDate').value;if(!(a>0))return toast('Indique un montant');if(!d||d<=parisNow().date)return toast('Choisis une date à venir');
+      prefs.big={amt:a,date:d,mode:mode,since:B&&B.since||parisNow().date};save(PKEY,prefs);bigEdit=false;renderBig();toast('🏆 Objectif fixé : '+a.toLocaleString('fr-FR')+' $ avant le '+fmtD(d))};
+    if($('bgCancel'))$('bgCancel').onclick=function(){bigEdit=false;renderBig()};
+    if($('bgDel'))$('bgDel').onclick=function(){if(confirm('Supprimer ton grand objectif ?')){delete prefs.big;save(PKEY,prefs);bigEdit=false;renderBig()}};
+    return;
+  }
+  var pays=cash.filter(function(c){return c.type==='Payout reçu'}),fees=cash.filter(function(c){return c.type!=='Payout reçu'});
+  var sum=function(a){return a.reduce(function(x,c){return x+c.amt},0)};
+  var got=B.mode==='net'?sum(pays)-sum(fees):sum(pays),rest=Math.max(0,B.amt-got),p=Math.max(0,Math.min(1,got/B.amt));
+  var today=parisNow().date,dl=Math.max(0,Math.round((new Date(B.date+'T12:00:00')-new Date(today+'T12:00:00'))/864e5));
+  var perM=dl?rest/(dl/30.44):rest;
+  // Rythme réel : depuis le 1er payout (ou la création de l'objectif)
+  var first=pays.map(function(c){return c.date}).sort()[0]||B.since,el2=Math.max(30,Math.round((new Date(today+'T12:00:00')-new Date(first+'T12:00:00'))/864e5));
+  var rate=got>0?got/el2:0,eta=rate>0&&rest>0?addDays(today,Math.ceil(rest/rate)):null;
+  var avgPay=pays.length?sum(pays)/pays.length:0;
+  h='<div class="card" style="border-color:rgba(217,178,106,.55);background:linear-gradient(180deg,rgba(217,178,106,.10),rgba(217,178,106,.02)),var(--card)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 '+B.amt.toLocaleString('fr-FR')+' $ de '+(B.mode==='net'?'gains nets':'payouts')+'</b><span class="mut" id="bgEdit" style="font-size:13px;cursor:pointer">Modifier</span></div>'+
+    '<div class="mut" style="font-size:13px;margin-top:2px">avant le '+fmtD(B.date)+'</div>'+
+    '<div style="display:flex;align-items:baseline;gap:8px;margin-top:12px"><span style="font-size:30px;font-weight:800;color:var(--acc)">'+Math.round(got).toLocaleString('fr-FR')+' $</span><span class="mut">/ '+B.amt.toLocaleString('fr-FR')+' $ · '+Math.round(p*100)+' %</span></div>'+
+    '<div class="bar" style="height:12px"><div style="width:'+(p*100)+'%;background:linear-gradient(90deg,#b8893d,#f1cf8a)"></div></div>';
+  if(rest<=0)h+='<div class="ok" style="margin-top:12px">🎉 Objectif atteint ! Fixe-toi le suivant.</div>';
+  else{
+    h+='<div class="grid3" style="margin-top:12px"><div class="stat"><div class="l">Reste</div><div class="v" style="font-size:16px">'+Math.round(rest).toLocaleString('fr-FR')+' $</div></div><div class="stat"><div class="l">Jours restants</div><div class="v" style="font-size:16px">'+dl+'</div></div><div class="stat"><div class="l">À faire / mois</div><div class="v" style="font-size:16px">'+Math.round(perM).toLocaleString('fr-FR')+' $</div></div></div>';
+    var line;
+    if(!dl)line='<div class="warn" style="margin-top:12px">⏰ La date est passée. Repousse-la ou fixe un nouvel objectif.</div>';
+    else if(!got)line='<div class="mut" style="font-size:13px;margin-top:10px;line-height:1.5">Aucun payout noté pour l\'instant. Note-les dans <b id="bgMoney" style="color:var(--acc);cursor:pointer">Analyse → Argent</b> pour suivre ton rythme.</div>';
+    else if(eta&&eta<=B.date)line='<div class="ok" style="margin-top:12px">✅ À ton rythme actuel, tu l\'atteins vers le <b>'+fmtD(eta)+'</b>. Dans les temps.</div>';
+    else line='<div class="warn" style="margin-top:12px">📉 À ton rythme actuel ('+Math.round(rate*30.44).toLocaleString('fr-FR')+' $/mois), tu l\'atteindrais '+(eta?'vers le <b>'+fmtD(eta)+'</b>':'trop tard')+'. Il te faut <b>'+Math.round(perM).toLocaleString('fr-FR')+' $/mois</b>'+(avgPay?', soit environ <b>'+Math.max(1,Math.ceil(perM/avgPay))+' payout'+(Math.ceil(perM/avgPay)>1?'s':'')+'</b> de '+Math.round(avgPay).toLocaleString('fr-FR')+' $ par mois':'')+'.</div>';
+    h+=line;
+  }
+  el.innerHTML=h+'</div>';
+  $('bgEdit').onclick=function(){bigEdit=true;renderBig()};
+  if($('bgMoney'))$('bgMoney').onclick=function(){mtab='money';go('more')};
+}
+
 // ===== Accueil : bannières & comptes =====
 function renderHomeExtras(){
-  renderContract();
+  renderContract();renderBig();
   var b='',d=new Date().getDay(),tw=monday(parisNow().date);
   if(locked())b+='<div class="banner" style="border-color:var(--loss);background:rgba(255,92,108,.08)" id="bLock">🛑 Blocage anti-tilt en cours</div>';
   if(prefs.goals[tw])b+='<div class="banner" style="cursor:default">🎯 Objectif de la semaine : <b>'+esc(prefs.goals[tw])+'</b></div>';
