@@ -1118,11 +1118,21 @@ function anaTwin(){
 
 // --- Revenge (stats)
 function anaRev(){
-  var R=revStats();if(R.a.n+R.w.n<2)return '';
-  var row=function(l,c){return '<div class="stat"><div class="l">'+l+' · '+c.n+' tr</div><div class="v '+cls(c.pnl)+'" style="font-size:17px">'+money(c.pnl)+'</div><div class="l">'+(c.n?pct(c.wr)+' de réussite':'—')+'</div></div>'};
-  var h='<div class="card"><b>🧠 Ton comportement après une perte</b><div class="grid3" style="margin-top:10px">'+row('< 15 min après une perte',R.a)+row('Après un gain',R.w)+row('Le reste',R.o)+'</div>';
-  if(R.a.n>=3&&R.a.wr<R.o.wr)h+='<div class="warn" style="margin-top:12px">Après une perte, tu tombes à '+pct(R.a.wr)+' de réussite. L\'app te préviendra si tu veux retrader dans les 15 minutes.</div>';
-  return h+'<div class="mut" style="font-size:12px;margin-top:6px">Basé sur l\'heure d\'entrée de tes trades.</div></div>';
+  var s=sorted();if(s.length<5)return '';
+  var G={f:[],w:[],l:[]},stop=0,real=0,lost={};
+  s.forEach(function(t,i){var p=s[i-1];real+=t.pnl;
+    if(!p||p.date!==t.date)G.f.push(t);else if(p.pnl>0)G.w.push(t);else G.l.push(t);
+    if(!lost[t.date]){stop+=t.pnl;if(t.pnl<0)lost[t.date]=1}});
+  var avg=function(c){return c.n?c.pnl/c.n:0};
+  var F=calc(G.f),W=calc(G.w),L=calc(G.l);if(!L.n)return '';
+  var line=function(ic,lab,c){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)"><div><div style="font-weight:700">'+ic+' '+lab+'</div><div class="mut" style="font-size:13px;margin-top:3px">'+c.n+' trade'+(c.n>1?'s':'')+' · '+pct(c.wr)+' gagnants</div></div><div style="text-align:right"><div class="'+cls(c.pnl)+'" style="font-weight:800;font-size:17px">'+money(Math.round(c.pnl))+'</div><div class="mut" style="font-size:12px;margin-top:3px">'+money(Math.round(avg(c)))+' / trade</div></div></div>'};
+  var h='<div class="card"><b>🧠 Que se passe-t-il après une perte ?</b><div class="mut" style="font-size:13px;margin-top:4px;margin-bottom:8px">Tes trades classés selon ce qui s\'est passé juste avant, le même jour.</div>';
+  h+=line('🌅','1er trade de la journée',F)+(W.n?line('✅','Juste après un gain',W):'')+line('❌','Juste après une perte',L);
+  var diff=Math.round(stop-real);
+  if(avg(L)<avg(F)){
+    h+='<div class="warn" style="margin-top:12px">Quand tu reprends un trade après une perte, tu fais <b>'+money(Math.round(avg(L)))+'</b> en moyenne, contre <b>'+money(Math.round(avg(F)))+'</b> sur ton 1er trade du jour.'+(diff>0?'<br><br>👉 Si tu t\'étais arrêté <b>dès ta 1re perte de la journée</b>, tu aurais <b>'+money(Math.round(stop))+'</b> au lieu de '+money(Math.round(real))+' (<b>'+money(diff)+'</b>).':'')+'</div>';
+  }else h+='<div class="ok" style="margin-top:12px">💪 Tu gères bien l\'après-perte : tes trades suivants rapportent autant que les autres.</div>';
+  return h+'</div>';
 }
 
 // --- Optimiseur SL / TP
