@@ -243,12 +243,32 @@ nav .plus{color:#6d727b}
 .score{display:flex;gap:16px;align-items:center}
 .score svg{flex:none;width:104px!important;height:104px!important}
 .sbar{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:7px}
-.sbar span:first-child{width:96px;color:var(--mut)}
+.sbar>span:first-child{width:112px;color:var(--mut);display:flex;align-items:center}
 .sbar .t{flex:1;height:6px;border-radius:4px;background:var(--card2);overflow:hidden}
 .sbar .t i{display:block;height:100%;border-radius:4px}
 .sbar b{width:26px;text-align:right}
 .hl{animation:hl 1.6s}
 @keyframes hl{0%,40%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:none}}
+.ii{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid currentColor;font:italic 700 10.5px Georgia,serif;opacity:.7;margin-left:5px;vertical-align:1px;cursor:pointer;text-transform:none;letter-spacing:0;flex:none}
+.ii:active{opacity:1;color:var(--acc)}
+.isx{position:fixed;inset:0;z-index:45;display:none}.isx.on{display:block}
+.isx .bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.isx .pn{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:#101318;border:1px solid rgba(217,178,106,.4);border-radius:20px;padding:18px;max-height:80vh;overflow-y:auto;animation:shUp .25s cubic-bezier(.2,.9,.3,1)}
+.isx h3{margin:0 0 8px;font-size:19px}
+.isx .sc{display:grid;gap:6px;margin:12px 0}
+.isx .sc div{display:flex;gap:10px;align-items:center;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--card)}
+.isx .sc i{width:10px;height:10px;border-radius:50%;flex:none}
+.isx .ex{background:rgba(217,178,106,.08);border:1px solid rgba(217,178,106,.25);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin-top:10px}
+.jf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-top:4px}
+.jf div{white-space:nowrap;border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:13px;background:var(--card);cursor:pointer}
+.jf div.on{border-color:var(--acc);color:var(--acc);background:rgba(217,178,106,.1)}
+#report{display:none}
+@media print{body>*:not(#report){display:none!important}#report{display:block!important;color:#111;background:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;padding:0}
+#report h1{font-size:24px;margin:0}#report h2{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}
+#report table{width:100%;border-collapse:collapse;font-size:12px}#report td,#report th{padding:5px 6px;border-bottom:1px solid #eee;text-align:left}#report th{color:#666;font-weight:600}
+#report .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}#report .k div{border:1px solid #e5e5e5;border-radius:8px;padding:8px}#report .k span{display:block;font-size:10px;color:#777}#report .k b{font-size:16px}
+#report .g{color:#0a8a54}#report .r{color:#d23345}#report .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}#report .cal div{border:1px solid #eee;border-radius:4px;padding:3px;font-size:9px;min-height:30px}
+@page{margin:14mm}}
 </style>
 </head>
 <body>
@@ -272,10 +292,10 @@ nav .plus{color:#6d727b}
     <div class="eqseg" id="eqSeg"><div data-p="1j">1J</div><div data-p="30j">30J</div><div data-p="6m">6M</div><div data-p="1a">1A</div><div data-p="all">Tout</div></div>
   </div>
   <div class="grid">
-    <div class="stat"><div class="l">Winrate</div><div class="v" id="hWr">—</div></div>
-    <div class="stat"><div class="l">R moyen</div><div class="v" id="hR">—</div><div class="l" id="hRs" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
-    <div class="stat"><div class="l">Plan respecté</div><div class="v" id="hPlan">—</div><div class="l" id="hPlans" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
-    <div class="stat"><div class="l">Série discipline 🔥</div><div class="v" id="hStreak">0</div></div>
+    <div class="stat"><div class="l">Winrate<span class="ii" data-i="wr">i</span></div><div class="v" id="hWr">—</div></div>
+    <div class="stat"><div class="l">R moyen<span class="ii" data-i="r">i</span></div><div class="v" id="hR">—</div><div class="l" id="hRs" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
+    <div class="stat"><div class="l">Plan respecté<span class="ii" data-i="plan">i</span></div><div class="v" id="hPlan">—</div><div class="l" id="hPlans" style="margin-top:4px;text-transform:none;letter-spacing:0"></div></div>
+    <div class="stat"><div class="l">Série discipline 🔥<span class="ii" data-i="streak">i</span></div><div class="v" id="hStreak">0</div></div>
   </div>
   <div id="scoreCard" style="margin-top:12px"></div>
   <div id="contract" style="margin-top:12px"></div>
@@ -369,7 +389,7 @@ nav .plus{color:#6d727b}
 </section>
 
 <!-- JOURNAL -->
-<section class="view" id="v-list"><div id="calCard"></div><div id="list"></div></section>
+<section class="view" id="v-list"><div id="calCard"></div><div id="jFilt"></div><div id="list"></div></section>
 
 <!-- CALCULATEUR -->
 <section class="view" id="v-calc">
@@ -503,6 +523,8 @@ nav .plus{color:#6d727b}
 </div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt="Capture du trade"></div>
 <div class="toast" id="toast"></div>
+<div class="isx" id="iSheet"><div class="bg" id="iSheetBg"></div><div class="pn" id="iSheetP"></div></div>
+<div id="report"></div>
 <div class="sh" id="tSheet"><div class="bg" id="tSheetBg"></div><div class="pn" id="tSheetP"></div></div>
 <div class="aib" id="aiBtn"><span>✨</span><i class="dot"></i></div>
 <div class="ais" id="aiSheet"><div class="hd"><div class="av">✨</div><div><b>Jarvis</b><div class="mut" style="font-size:12px">Ton assistant de trading</div></div><button class="x" id="aiClear">Effacer</button><button class="x" id="aiClose" style="margin-left:0;font-size:22px">✕</button></div>
@@ -661,7 +683,7 @@ function renderEq(){
   $('eqDot').style.background=col;
   $('eqAx').innerHTML='<span>'+fmtTs(t0,p)+'</span><span>'+fmtTs(t0+span/2,p)+'</span><span>'+(p==='1j'?'Maintenant':fmtTs(t1,p))+'</span>';
   var by={};s.forEach(function(t){by[t.date]=(by[t.date]||0)+t.pnl});var dv=Object.keys(by).map(function(k){return by[k]});
-  $('eqSt').innerHTML='<div>Drawdown max<b class="'+(dd?'neg':'')+'">'+(dd?'-'+dd.toLocaleString('fr-FR')+' $':'0 $')+'</b></div><div>'+(p==='1j'?'Meilleur trade':'Meilleur jour')+'<b class="pos">'+money(p==='1j'?Math.max.apply(null,s.map(function(t){return t.pnl})):Math.max.apply(null,dv))+'</b></div><div>R moyen<b>'+(c.r!==null?c.r.toFixed(2)+'R':'—')+'</b></div>';
+  $('eqSt').innerHTML='<div>Drawdown max<span class="ii" data-i="dd">i</span><b class="'+(dd?'neg':'')+'">'+(dd?'-'+dd.toLocaleString('fr-FR')+' $':'0 $')+'</b></div><div>'+(p==='1j'?'Meilleur trade':'Meilleur jour')+'<span class="ii" data-i="best">i</span><b class="pos">'+money(p==='1j'?Math.max.apply(null,s.map(function(t){return t.pnl})):Math.max.apply(null,dv))+'</b></div><div>R moyen<span class="ii" data-i="r">i</span><b>'+(c.r!==null?c.r.toFixed(2).replace('.',',')+'R':'—')+'</b></div>';
   eqHide();
 }
 function eqHide(){['eqDot','eqLine','eqTip'].forEach(function(i){$(i).style.display='none'})}
@@ -728,8 +750,9 @@ function render(){
   // Journal
   if(!trades.length){$('list').innerHTML='<div class="empty"><b>📒</b>Ton journal est vide.<br>Note ton premier trade avec le bouton +.</div>'}
   else{
-    var byDay={};trades.forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
-    $('list').innerHTML=Object.keys(byDay).sort().reverse().map(function(d){var s=byDay[d].reduce(function(x,t){return x+t.pnl},0);return '<div class="day" data-day="'+d+'" style="scroll-margin-top:90px;border-radius:10px;padding:4px"><span style="text-transform:capitalize">'+fmtDay(d)+'</span><span class="'+cls(s)+'">'+money(s)+'</span></div>'+byDay[d].slice().reverse().map(row).join('')}).join('');
+    renderJF();var FT=trades.filter(jMatch);
+    var byDay={};FT.forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
+    $('list').innerHTML=(FT.length?'':'<div class="empty" style="padding:24px">Aucun trade avec ces filtres.</div>')+Object.keys(byDay).sort().reverse().map(function(d){var s=byDay[d].reduce(function(x,t){return x+t.pnl},0);return '<div class="day" data-day="'+d+'" style="scroll-margin-top:90px;border-radius:10px;padding:4px"><span style="text-transform:capitalize">'+fmtDay(d)+'</span><span class="'+cls(s)+'">'+money(s)+'</span></div>'+byDay[d].slice().reverse().map(row).join('')}).join('');
     bindDel($('list'));
   }
 
@@ -739,7 +762,7 @@ function render(){
     var h='';
     var dv=Object.keys(a.days).map(function(k){return a.days[k]}),best=Math.max.apply(null,dv),bestPct=a.pnl>0?best/a.pnl:0,lim=(+prefs.cons||40)/100;
     var gcol=bestPct<=lim?'var(--win)':'var(--loss)';
-    h+='<div class="card"><b>Cohérence</b><span class="badge">objectif ≤ '+Math.round(lim*100)+' %</span><div style="display:flex;justify-content:space-between;margin-top:10px"><span class="mut">Meilleur jour / P&amp;L total</span><b style="color:'+gcol+'">'+(a.pnl>0?pct(bestPct):'—')+'</b></div><div class="gauge"><div class="f" style="width:'+Math.min(100,bestPct*100)+'%;background:'+gcol+'"></div><div class="lim" style="left:'+lim*100+'%"></div></div>';
+    h+='<div class="card"><b>Cohérence<span class="ii" data-i="cons">i</span></b><span class="badge">objectif ≤ '+Math.round(lim*100)+' %</span><div style="display:flex;justify-content:space-between;margin-top:10px"><span class="mut">Meilleur jour / P&amp;L total</span><b style="color:'+gcol+'">'+(a.pnl>0?pct(bestPct):'—')+'</b></div><div class="gauge"><div class="f" style="width:'+Math.min(100,bestPct*100)+'%;background:'+gcol+'"></div><div class="lim" style="left:'+lim*100+'%"></div></div>';
     if(a.pnl>0&&bestPct>lim){var need=best/lim-a.pnl;h+='<div class="mut" style="font-size:13px;margin-top:8px">Il te faut encore environ <b style="color:var(--txt)">'+money(need).replace('+','')+'</b> de profit sur d\'autres jours.</div>'}
     h+='</div>';
     h+='<div class="grid3" style="margin-bottom:12px"><div class="stat"><div class="l">Jours</div><div class="v">'+dv.length+'</div></div><div class="stat"><div class="l">Jours verts</div><div class="v">'+dv.filter(function(x){return x>0}).length+'</div></div><div class="stat"><div class="l">Pire jour</div><div class="v '+cls(Math.min.apply(null,dv))+'" style="font-size:16px">'+money(Math.min.apply(null,dv))+'</div></div></div>';
@@ -780,7 +803,7 @@ function overCard(){
   var few=[],many=[];Object.keys(byDay).forEach(function(d){var p=byDay[d].reduce(function(s,t){return s+t.pnl},0);(byDay[d].length<=2?few:many).push(p)});
   if(!few.length||!many.length)return '';
   var avg=function(a){return a.reduce(function(x,y){return x+y},0)/a.length};
-  return '<div class="card"><b>Overtrading</b><div class="grid" style="margin-top:10px"><div class="stat"><div class="l">Jours à 1-2 trades ('+few.length+')</div><div class="v '+cls(avg(few))+'">'+money(avg(few))+'</div><div class="l">en moyenne / jour</div></div><div class="stat"><div class="l">Jours à 3+ trades ('+many.length+')</div><div class="v '+cls(avg(many))+'">'+money(avg(many))+'</div><div class="l">en moyenne / jour</div></div></div></div>';
+  return '<div class="card"><b>Overtrading<span class="ii" data-i="over">i</span></b><div class="grid" style="margin-top:10px"><div class="stat"><div class="l">Jours à 1-2 trades ('+few.length+')</div><div class="v '+cls(avg(few))+'">'+money(avg(few))+'</div><div class="l">en moyenne / jour</div></div><div class="stat"><div class="l">Jours à 3+ trades ('+many.length+')</div><div class="v '+cls(avg(many))+'">'+money(avg(many))+'</div><div class="l">en moyenne / jour</div></div></div></div>';
 }
 function insights(){
   if(trades.length<3)return '<div class="card"><b>💡 Tes enseignements</b><div class="mut" style="font-size:14px;margin-top:6px">Note au moins 3 trades et je te dirai ce qui marche et ce qui te coûte.</div></div>';
@@ -1333,10 +1356,10 @@ function goalsData(){
   var T=[],G=[];
   // --- Cibles chiffrées
   if(avgR!==null){var tg=avgR<0.3?0.3:Math.ceil((avgR+0.1)*20)/20;
-    T.push({ic:'📐',t:'Espérance par trade',now:fx(avgR)+'R',to:fx(tg)+'R',p:Math.max(0,Math.min(1,(recR||0)/tg)),sub:'Tes 10 derniers trades : '+fx(recR||0)+'R',gain:'≈ '+money(Math.round((tg-avgR)*unit*30))+' de plus tous les 30 trades'})}
+    T.push({ii:'r',ic:'📐',t:'Espérance par trade',now:fx(avgR)+'R',to:fx(tg)+'R',p:Math.max(0,Math.min(1,(recR||0)/tg)),sub:'Tes 10 derniers trades : '+fx(recR||0)+'R',gain:'≈ '+money(Math.round((tg-avgR)*unit*30))+' de plus tous les 30 trades'})}
   if(al){var ratio=aw/al,wr=W.length/s.length,tr=wr<0.4?2.5:2;
-    if(ratio<tr+0.5)T.push({ic:'⚖️',t:'Gain moyen ÷ perte moyenne',now:fx(ratio,1),to:fx(Math.max(tr,Math.ceil((ratio+0.3)*2)/2),1),p:Math.min(1,ratio/Math.max(tr,ratio+0.3)),sub:'Gagnant moyen '+money(Math.round(aw))+' · perdant moyen '+money(-Math.round(al))});
-    var twr=Math.min(0.55,Math.ceil((wr+0.08)*20)/20);if(wr<0.55)T.push({ic:'🎯',t:'Taux de réussite',now:pct(wr),to:pct(twr),p:Math.min(1,wr/twr),sub:W.length+' gagnants sur '+s.length+' trades'})}
+    if(ratio<tr+0.5)T.push({ii:'ratio',ic:'⚖️',t:'Gain moyen ÷ perte moyenne',now:fx(ratio,1),to:fx(Math.max(tr,Math.ceil((ratio+0.3)*2)/2),1),p:Math.min(1,ratio/Math.max(tr,ratio+0.3)),sub:'Gagnant moyen '+money(Math.round(aw))+' · perdant moyen '+money(-Math.round(al))});
+    var twr=Math.min(0.55,Math.ceil((wr+0.08)*20)/20);if(wr<0.55)T.push({ii:'wr',ic:'🎯',t:'Taux de réussite',now:pct(wr),to:pct(twr),p:Math.min(1,wr/twr),sub:W.length+' gagnants sur '+s.length+' trades'})}
   // --- Règles (impact = ce que la règle t'aurait fait gagner sur ton historique)
   function wk(okDay){if(!wDays.length)return null;var ok=wDays.filter(function(d){return okDay(days[d])}).length;return {ok:ok,n:wDays.length}}
   function sumP(a){return a.reduce(function(x,t){return x+t.pnl},0)}
@@ -1360,7 +1383,7 @@ function goalsData(){
   var byK={};s.forEach(function(t){if(t.kz)(byK[t.kz]=byK[t.kz]||[]).push(t)});
   Object.keys(byK).forEach(function(k){var l=byK[k],p=sumP(l);if(l.length>=5&&p<0)G.push({ic:'⏰',t:'Pas de trade en '+(k==='Hors KZ'?'dehors des killzones':k),why:(k==='Hors KZ'?'Hors killzone':k)+' : '+l.length+' trades, '+money(Math.round(p))+'.',imp:-p,rule:'Pas de trade '+(k==='Hors KZ'?'hors killzone':'en '+k),week:wk(function(d){return !d.some(function(t){return t.kz===k})})})});
   // Discipline
-  var rt=s.filter(rated);if(rt.length>=5){var pr=rt.filter(function(t){return t.plan}).length/rt.length;if(pr<0.9)T.push({ic:'📏',t:'Plan respecté',now:pct(pr),to:'90 %',p:pr/0.9,sub:'Sur '+rt.length+' trades notés'})}
+  var rt=s.filter(rated);if(rt.length>=5){var pr=rt.filter(function(t){return t.plan}).length/rt.length;if(pr<0.9)T.push({ii:'plan',ic:'📏',t:'Plan respecté',now:pct(pr),to:'90 %',p:pr/0.9,sub:'Sur '+rt.length+' trades notés'})}
   G.sort(function(a,b){return b.imp-a.imp});
   var wd=new Date().getDay();return {T:T,G:G.slice(0,5),tw:(wd===0||wd===6)?addDays(tw,7):tw,next:wd===0||wd===6,n:s.length};
 }
@@ -1369,7 +1392,7 @@ function anaGoals(){
   var h='<div class="card"><b>🚀 Mes objectifs</b>';
   if(!D)return h+'<div class="mut" style="font-size:14px;margin-top:6px">Note ou importe au moins 10 trades : je te proposerai des objectifs taillés sur tes stats.</div></div>';
   h+='<div class="mut" style="font-size:13px;margin-top:4px">Calculés sur tes '+D.n+' trades. Ils se mettent à jour à chaque trade.</div>';
-  D.T.forEach(function(x){h+='<div style="padding:12px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-weight:700">'+x.ic+' '+x.t+'</span><span style="white-space:nowrap"><span class="mut">'+x.now+' → </span><b style="color:var(--acc)">'+x.to+'</b></span></div><div class="bar"><div style="width:'+Math.round(x.p*100)+'%;background:var(--acc)"></div></div><div class="mut" style="font-size:12.5px;margin-top:6px">'+x.sub+(x.gain?' · '+x.gain:'')+'</div></div>'});
+  D.T.forEach(function(x){h+='<div style="padding:12px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-weight:700">'+x.ic+' '+x.t+(x.ii?'<span class="ii" data-i="'+x.ii+'">i</span>':'')+'</span><span style="white-space:nowrap"><span class="mut">'+x.now+' → </span><b style="color:var(--acc)">'+x.to+'</b></span></div><div class="bar"><div style="width:'+Math.round(x.p*100)+'%;background:var(--acc)"></div></div><div class="mut" style="font-size:12.5px;margin-top:6px">'+x.sub+(x.gain?' · '+x.gain:'')+'</div></div>'});
   h+='</div>';
   if(D.G.length){
     h+='<div class="card"><b>🛠 Les règles qui t\'y amènent</b><div class="mut" style="font-size:13px;margin-top:4px">Classées par ce qu\'elles t\'auraient rapporté sur ton historique.</div>';
@@ -1636,7 +1659,8 @@ function renderCal(){
   for(var d=1;d<=nd;d++){var ds=calM+'-'+String(d).padStart(2,'0'),D=days[ds],st='';
     if(D){var a=0.18+0.62*Math.min(1,Math.abs(D.p)/mx);st=D.p>=0?'background:rgba(61,220,151,'+a.toFixed(2)+');border-color:rgba(61,220,151,.5)':'background:rgba(255,92,108,'+a.toFixed(2)+');border-color:rgba(255,92,108,.5)'}
     h+='<div class="c'+(ds===today?' td':'')+'" '+(D?'data-cd="'+ds+'"':'')+' style="'+st+'"><span class="d"'+(D?' style="color:rgba(255,255,255,.85)"':'')+'>'+d+'</span>'+(D?'<span class="v">'+(D.p>=0?'+':'-')+(Math.abs(D.p)>=1000?(Math.abs(D.p)/1000).toFixed(1).replace('.',',')+'k':Math.round(Math.abs(D.p)))+'</span>':'')+'</div>'}
-  h+='</div></div>';el.innerHTML=h;
+  h+='</div><button class="btn2" id="calPdf" style="padding:11px;font-size:14px">📄 Bilan PDF de ce mois</button></div>';el.innerHTML=h;
+  $('calPdf').onclick=function(){monthReport(calM)};
   var mv=function(k){var dt=new Date(y,m-1+k,1);calM=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');renderCal()};
   $('calP').onclick=function(){mv(-1)};$('calN').onclick=function(){mv(1)};
   Array.prototype.forEach.call(el.querySelectorAll('[data-cd]'),function(c){c.onclick=function(){var x=document.querySelector('[data-day="'+c.dataset.cd+'"]');if(x){x.scrollIntoView({behavior:'smooth',block:'start'});x.classList.remove('hl');void x.offsetWidth;x.classList.add('hl')}}});
@@ -1651,8 +1675,8 @@ function traderScore(){
   var green=dv.filter(function(x){return x>0}).length/dv.length,c=0,pk=0,dd=0;dv.forEach(function(v){c+=v;if(c>pk)pk=c;dd=Math.max(dd,pk-c)});
   var pos=dv.filter(function(x){return x>0}).reduce(function(a,x){return a+x},0);
   var cl=function(x){return Math.max(0,Math.min(100,Math.round(x)))};
-  var parts=[['Réussite',cl(wr/0.6*100)],['Profit factor',cl((pf-0.6)/(2.2-0.6)*100)],['Gain / perte',cl(rat/2.5*100)],['Jours verts',cl(green/0.7*100)],['Drawdown',cl((1-dd/Math.max(pos,1))*100)]];
-  var rt=s.filter(rated);if(rt.length>=5)parts.push(['Discipline',cl(rt.filter(function(t){return t.plan}).length/rt.length/0.9*100)]);
+  var parts=[['Réussite',cl(wr/0.6*100),'wr'],['Profit factor',cl((pf-0.6)/(2.2-0.6)*100),'pf'],['Gain / perte',cl(rat/2.5*100),'ratio'],['Jours verts',cl(green/0.7*100),'green'],['Drawdown',cl((1-dd/Math.max(pos,1))*100),'dd']];
+  var rt=s.filter(rated);if(rt.length>=5)parts.push(['Discipline',cl(rt.filter(function(t){return t.plan}).length/rt.length/0.9*100),'plan']);
   var wts=[1,1.4,1,0.8,1,1.2],sw=0,sc=0;parts.forEach(function(p,i){sc+=p[1]*wts[i];sw+=wts[i]});
   return {score:Math.round(sc/sw),parts:parts,pf:pf};
 }
@@ -1662,9 +1686,62 @@ function renderScore(){
   var r=42,C=2*Math.PI*r,off=C*(1-v/100);
   var weak=S.parts.slice().sort(function(a,b){return a[1]-b[1]})[0];
   var h='<div class="card"><div class="score"><svg width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="'+r+'" fill="none" stroke="#1b232e" stroke-width="9"/><circle cx="52" cy="52" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 52 52)"/><text x="52" y="52" text-anchor="middle" dominant-baseline="central" fill="#f4f1ea" font-size="30" font-weight="800">'+v+'</text><text x="52" y="76" text-anchor="middle" fill="#8796a8" font-size="10">/ 100</text></svg>'+
-    '<div style="flex:1;min-width:0"><b>Score de trader</b><div style="color:'+col+';font-weight:800;font-size:18px;margin-top:2px">'+lab+'</div><div class="mut" style="font-size:12.5px;margin-top:4px;line-height:1.4">Point faible : <b style="color:var(--txt)">'+weak[0]+'</b>.<br>Tu gagnes <b style="color:var(--txt)">'+S.pf.toFixed(2).replace('.',',')+' $</b> pour 1 $ perdu.</div></div></div>';
-  S.parts.forEach(function(p){var c=p[1]>=65?'var(--win)':p[1]>=40?'var(--acc)':'var(--loss)';h+='<div class="sbar"><span>'+p[0]+'</span><div class="t"><i style="width:'+p[1]+'%;background:'+c+'"></i></div><b>'+p[1]+'</b></div>'});
+    '<div style="flex:1;min-width:0"><b>Score de trader<span class="ii" data-i="score">i</span></b><div style="color:'+col+';font-weight:800;font-size:18px;margin-top:2px">'+lab+'</div><div class="mut" style="font-size:12.5px;margin-top:4px;line-height:1.4">Point faible : <b style="color:var(--txt)">'+weak[0]+'</b>.<br>Tu gagnes <b style="color:var(--txt)">'+S.pf.toFixed(2).replace('.',',')+' $</b> pour 1 $ perdu.</div></div></div>';
+  S.parts.forEach(function(p){var c=p[1]>=65?'var(--win)':p[1]>=40?'var(--acc)':'var(--loss)';h+='<div class="sbar"><span>'+p[0]+'<span class="ii" data-i="'+p[2]+'">i</span></span><div class="t"><i style="width:'+p[1]+'%;background:'+c+'"></i></div><b>'+p[1]+'</b></div>'});
   el.innerHTML=h+'</div>';
+}
+
+// ===== Glossaire (petit i) =====
+var GL={
+ wr:{t:'Winrate (taux de réussite)',w:'Le pourcentage de tes trades gagnants.',f:'Gagnants ÷ total des trades',s:[['#ff5c6c','Moins de 35 %','faible, sauf si tes gains sont bien plus gros que tes pertes'],['#d9b26a','40 à 50 %','correct pour un trader ICT/SMC'],['#3ddc97','55 % et plus','très bon']],e:'Un winrate seul ne veut rien dire. 35 % avec des gains 3× plus gros que les pertes est rentable. 70 % avec des gains 3× plus petits fait perdre de l\'argent.'},
+ pf:{t:'Profit factor',w:'Combien tu gagnes pour chaque dollar perdu.',f:'Total des gains ÷ total des pertes',s:[['#ff5c6c','Moins de 1','tu perds de l\'argent'],['#ff9f5c','1 à 1,3','rentable mais fragile : une mauvaise semaine efface tout'],['#d9b26a','1,5 à 2','bon, c\'est la zone des traders réguliers'],['#3ddc97','Plus de 2','excellent']],e:'Exemple : 3 000 $ de gains et 2 000 $ de pertes → profit factor de 1,5. Tu gagnes 1,50 $ pour 1 $ perdu. Le moyen le plus rapide de le monter : couper les trades qui te coûtent (voir Mes objectifs).'},
+ ratio:{t:'Gain moyen ÷ perte moyenne',w:'La taille de ton trade gagnant moyen comparée à ton perdant moyen.',f:'Gain moyen ÷ perte moyenne',s:[['#ff5c6c','Moins de 1','tes pertes sont plus grosses que tes gains'],['#d9b26a','1,5 à 2','correct'],['#3ddc97','2 et plus','très bon, tu peux être rentable avec 40 % de réussite']],e:'Exemple : gagnant moyen +300 $, perdant moyen −150 $ → ratio de 2. Avec un ratio de 2, tu es rentable dès 34 % de réussite.'},
+ r:{t:'R moyen (espérance)',w:'Ce que tu gagnes en moyenne par trade, mesuré en « R » (1R = le montant que tu risques).',f:'Moyenne des résultats ÷ risque',s:[['#ff5c6c','Moins de 0','tu perds de l\'argent sur la durée'],['#d9b26a','0 à 0,2R','rentable mais mince'],['#3ddc97','0,3R et plus','solide : chaque trade te rapporte en moyenne 30 % de ton risque']],e:'Exemple : tu risques 100 $ par trade et ton R moyen est 0,3R → tu gagnes en moyenne 30 $ par trade. Sur 100 trades : +3 000 $. Quand ton risque n\'est pas noté, l\'app prend ta perte moyenne comme 1R.'},
+ plan:{t:'Plan respecté',w:'La part de tes trades où tu as suivi ton plan (setup, horaire, risque).',f:'Trades « plan respecté » ÷ trades notés',s:[['#ff5c6c','Moins de 70 %','ton plan est une suggestion, pas une règle'],['#d9b26a','70 à 90 %','en progrès'],['#3ddc97','90 % et plus','discipline de pro']],e:'Réponds « Plan respecté » dans la fiche de chaque trade. L\'app compare ensuite ton argent avec et sans discipline.'},
+ streak:{t:'Série discipline',w:'Le nombre de trades d\'affilée où tu as respecté ton plan.',f:'Compteur remis à 0 au premier trade hors plan',s:[['#d9b26a','5 d\'affilée','bon réflexe'],['#3ddc97','20 et plus','habitude installée']],e:'Le but n\'est pas de gagner chaque trade, mais de suivre ton plan chaque fois. Les gains suivent.'},
+ dd:{t:'Drawdown max',w:'La plus grosse baisse de ton capital depuis un sommet, avant de remonter.',f:'Sommet le plus haut − point le plus bas qui suit',s:[['#ff5c6c','Plus de 50 % de ta perte max autorisée','danger : un mauvais jour peut cramer le compte'],['#d9b26a','25 à 50 %','à surveiller'],['#3ddc97','Moins de 25 %','compte bien protégé']],e:'Exemple : compte Topstep 50K avec 2 000 $ de perte max. Un drawdown de 1 200 $ = 60 % de ta marge utilisée. Dans le score, il est comparé à tes gains.'},
+ best:{t:'Meilleur jour',w:'Ton plus gros gain sur une journée.',f:'Maximum des P&L journaliers',s:[['#d9b26a','À surveiller','sur Topstep, la règle de cohérence limite la part de ton meilleur jour dans ton profit total']],e:'Si ton meilleur jour pèse plus de 40-50 % de ton profit, il te faut d\'autres jours verts avant de demander un payout.'},
+ green:{t:'Jours verts',w:'La part de tes journées terminées en positif.',f:'Jours gagnants ÷ jours tradés',s:[['#ff5c6c','Moins de 40 %','irrégulier'],['#d9b26a','50 à 60 %','correct'],['#3ddc97','65 % et plus','très régulier, idéal pour les payouts']],e:'Les prop firms récompensent la régularité : beaucoup de petits jours verts valent mieux qu\'un gros jour isolé.'},
+ cons:{t:'Cohérence',w:'La part de ton meilleur jour dans ton profit total. C\'est une règle de payout Topstep.',f:'Meilleur jour ÷ profit total',s:[['#3ddc97','Sous ton objectif (ex. 40 %)','tu peux demander ton payout'],['#ff5c6c','Au-dessus','il te faut plus de profit sur d\'autres jours']],e:'Exemple : 1 000 $ de profit dont 600 $ en un seul jour = 60 %. Avec une limite de 40 %, il te faut encore 500 $ répartis sur d\'autres jours.'},
+ over:{t:'Overtrading',w:'Compare tes jours calmes (1-2 trades) à tes jours chargés (3 trades ou plus).',f:'P&L moyen par jour, selon le nombre de trades',s:[['#ff5c6c','Jours chargés en rouge','tu trades trop : les trades en plus te coûtent'],['#3ddc97','Jours calmes en vert','ta meilleure version trade peu']],e:'Si tes jours à 1-2 trades rapportent plus, fixe-toi un maximum de trades par jour dans les règles anti-tilt.'},
+ score:{t:'Score de trader',w:'Une note sur 100 qui résume ta performance : réussite, profit factor, gain/perte, jours verts, drawdown et discipline.',f:'Moyenne pondérée des 5-6 notes (le profit factor et la discipline comptent plus)',s:[['#ff5c6c','Moins de 35','en construction'],['#ff9f5c','35 à 50','en progrès'],['#d9b26a','50 à 65','solide'],['#3ddc97','65 à 80','pro'],['#3ddc97','80 et plus','élite']],e:'Concentre-toi sur la barre la plus courte : c\'est elle qui fait monter ton score le plus vite.'}
+};
+function showInfo(k){var g=GL[k];if(!g)return;
+  var h='<h3>'+g.t+'</h3><div style="font-size:15px;line-height:1.5">'+g.w+'</div><div class="mut" style="font-size:12.5px;margin-top:6px">Calcul : '+g.f+'</div><div class="label" style="margin-top:14px">Repères</div><div class="sc" style="margin-top:0">'+g.s.map(function(x){return '<div><i style="background:'+x[0]+'"></i><span><b>'+x[1]+'</b> : '+x[2]+'</span></div>'}).join('')+'</div><div class="ex">💡 '+g.e+'</div><button class="btn2" id="iClose">Compris</button>';
+  $('iSheetP').innerHTML=h;$('iSheet').classList.add('on');$('iClose').onclick=function(){$('iSheet').classList.remove('on')}}
+$('iSheetBg').onclick=function(){$('iSheet').classList.remove('on')};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.ii');if(b){e.preventDefault();e.stopPropagation();showInfo(b.dataset.i)}},true);
+
+// ===== Filtres du journal =====
+var jf={res:'',asset:'',acc:'',dir:''};
+function jMatch(t){return (!jf.res||(jf.res==='w'?t.pnl>0:t.pnl<0))&&(!jf.asset||t.asset===jf.asset)&&(!jf.acc||t.acc===jf.acc)&&(!jf.dir||t.dir===jf.dir)}
+function renderJF(){var as={},ac={};trades.forEach(function(t){if(t.asset)as[t.asset]=1;if(t.acc)ac[t.acc]=1});
+  var c=function(k,v,l){return '<div class="'+(jf[k]===v?'on':'')+'" data-k="'+k+'" data-v="'+esc(v)+'">'+esc(l)+'</div>'};
+  var h='<div class="jf">'+c('res','','Tous')+c('res','w','✅ Gagnants')+c('res','l','❌ Perdants')+c('dir','Long','📈 Long')+c('dir','Short','📉 Short')+Object.keys(as).sort().map(function(a){return c('asset',a,a)}).join('')+(Object.keys(ac).length>1?Object.keys(ac).map(function(a){return c('acc',a,a)}).join(''):'')+'</div>';
+  var F=trades.filter(jMatch),f=calc(F),any=jf.res||jf.asset||jf.acc||jf.dir;
+  if(any)h+='<div class="mut" style="font-size:13px;margin:0 2px 4px">'+F.length+' trade'+(F.length>1?'s':'')+' · '+pct(f.wr)+' gagnants · <b class="'+cls(f.pnl)+'">'+money(Math.round(f.pnl))+'</b></div>';
+  $('jFilt').innerHTML=h;
+  Array.prototype.forEach.call($('jFilt').querySelectorAll('[data-k]'),function(d){d.onclick=function(){var k=d.dataset.k,v=d.dataset.v;if(k==='res'&&v===''){jf={res:'',asset:'',acc:'',dir:''}}else jf[k]=jf[k]===v?'':v;render()}});
+}
+
+// ===== Bilan PDF du mois =====
+function monthReport(mo){
+  var T=sorted().filter(function(t){return t.date.slice(0,7)===mo});if(!T.length)return toast('Aucun trade ce mois-ci');
+  var a=calc(T),W=T.filter(function(t){return t.pnl>0}),L=T.filter(function(t){return t.pnl<0}),gw=W.reduce(function(x,t){return x+t.pnl},0),gl=-L.reduce(function(x,t){return x+t.pnl},0);
+  var days={};T.forEach(function(t){days[t.date]=(days[t.date]||0)+t.pnl});var dk=Object.keys(days).sort(function(x,y){return days[y]-days[x]});
+  var by=function(f){var o={};T.forEach(function(t){var k=f(t);if(k)(o[k]=o[k]||[]).push(t)});return Object.keys(o).map(function(k){var c=calc(o[k]);return [k,c.n,pct(c.wr),c.pnl]}).sort(function(x,y){return y[3]-x[3]})};
+  var tb=function(title,rows){return '<h2>'+title+'</h2><table><tr><th></th><th>Trades</th><th>Réussite</th><th>P&amp;L</th></tr>'+rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="'+(r[3]>=0?'g':'r')+'">'+money(Math.round(r[3]))+'</td></tr>'}).join('')+'</table>'};
+  var y=+mo.slice(0,4),m=+mo.slice(5,7),first=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),off=(first.getDay()+6)%7,cal='';
+  ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach(function(d){cal+='<div style="border:0;color:#777">'+d+'</div>'});for(var i=0;i<off;i++)cal+='<div style="border:0"></div>';
+  for(var d=1;d<=nd;d++){var ds=mo+'-'+String(d).padStart(2,'0'),v=days[ds];cal+='<div'+(v!==undefined?' style="background:'+(v>=0?'#e6f7ef':'#fdebed')+'"':'')+'>'+d+(v!==undefined?'<br><b class="'+(v>=0?'g':'r')+'">'+money(Math.round(v))+'</b>':'')+'</div>'}
+  var S=traderScore(),G=goalsData();
+  var h='<h1>Journal PRO · Bilan de '+first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'</h1><div style="color:#777;font-size:12px;margin-top:4px">Généré le '+fmtD(parisNow().date)+'</div>'+
+    '<div class="k"><div><span>P&amp;L du mois</span><b class="'+(a.pnl>=0?'g':'r')+'">'+money(Math.round(a.pnl))+'</b></div><div><span>Trades</span><b>'+a.n+'</b></div><div><span>Réussite</span><b>'+pct(a.wr)+'</b></div><div><span>Profit factor</span><b>'+(gl?(gw/gl).toFixed(2).replace('.',','):'—')+'</b></div>'+
+    '<div><span>Gain moyen</span><b class="g">'+(W.length?money(Math.round(gw/W.length)):'—')+'</b></div><div><span>Perte moyenne</span><b class="r">'+(L.length?money(-Math.round(gl/L.length)):'—')+'</b></div><div><span>Meilleur jour</span><b class="g">'+money(Math.round(days[dk[0]]))+'</b></div><div><span>Pire jour</span><b class="r">'+money(Math.round(days[dk[dk.length-1]]))+'</b></div></div>'+
+    '<h2>Calendrier</h2><div class="cal">'+cal+'</div>'+tb('Par actif',by(function(t){return t.asset}))+tb('Par créneau',by(function(t){return t.kz}))+tb('Par sens',by(function(t){return t.dir}));
+  if(S)h+='<h2>Score de trader (global) : '+S.score+'/100</h2><table>'+S.parts.map(function(p){return '<tr><td>'+p[0]+'</td><td>'+p[1]+'/100</td></tr>'}).join('')+'</table>';
+  if(G&&G.G.length)h+='<h2>Règles à appliquer</h2><table>'+G.G.map(function(g){return '<tr><td>'+esc(g.t)+'</td><td class="g">'+money(Math.round(g.imp))+' sur l\'historique</td></tr>'}).join('')+'</table>';
+  $('report').innerHTML=h;setTimeout(function(){window.print()},150);
 }
 
 // ===== Hors connexion =====
