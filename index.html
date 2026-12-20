@@ -417,16 +417,18 @@ nav .plus{color:#6d727b}
     <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
   </div>
   <div class="card">
-    <b>✨ Jarvis, ton assistant IA</b>
-    <div class="mut" style="font-size:13px;margin-top:4px;line-height:1.45">Analyse tes trades, te briefe chaque jour, te prévient avant une erreur et ajuste tes règles (avec ton accord). Fonctionne avec ta clé API Anthropic (console.anthropic.com). Ta clé reste sur ce téléphone. Tes stats sont envoyées à Anthropic quand Jarvis travaille.</div>
+    <b>✨ Jarvis, ton assistant</b>
+    <div class="mut" style="font-size:13px;margin-top:4px;line-height:1.45">Gratuit, sans abonnement. Jarvis analyse tes trades directement sur ce téléphone : rien n'est envoyé nulle part, ça marche même sans internet. Touche la bulle ✨ en bas à droite.</div>
+    <div class="label">Jarvis prend l'initiative (brief du jour, alertes après un trade)</div>
+    <div class="seg2" id="aiPro"><div class="sbtn neutral" data-v="1">Oui</div><div class="sbtn neutral" data-v="0">Non</div></div>
+    <details style="margin-top:14px"><summary class="mut" style="font-size:13px">Option payante : brancher une vraie IA (clé API Anthropic)</summary>
     <div class="label">Clé API</div>
     <input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
     <div class="label">Cerveau</div>
     <div class="seg2" id="aiModel"><div class="sbtn neutral" data-v="claude-sonnet-5-5">Puissant</div><div class="sbtn neutral" data-v="claude-haiku-5-5">Rapide &amp; éco</div></div>
-    <div class="label">Jarvis prend l'initiative</div>
-    <div class="seg2" id="aiPro"><div class="sbtn neutral" data-v="1">Oui</div><div class="sbtn neutral" data-v="0">Non, seulement si je demande</div></div>
     <button class="btn2" id="aiTest">⚡ Tester la connexion</button>
-    <button class="btn2 danger" id="aiOff">Désactiver Jarvis et oublier la clé</button>
+    <button class="btn2 danger" id="aiOff">Oublier la clé (retour au mode gratuit)</button>
+    </details>
   </div>
   <div class="card">
     <b>🔒 Code d'accès</b>
@@ -1360,6 +1362,7 @@ var AIK='jt_ai_v1',AIC='jt_aichat_v1';
 var ai=load(AIK,{key:'',model:'claude-sonnet-5-5',pro:true,brief:''}),chat=load(AIC,[]),busy=false;
 function saveAi(){save(AIK,ai)}function saveChat(){chat=chat.slice(-40);save(AIC,chat)}
 function on(){return !!ai.key}
+var LOC=null;
 function md(t){t=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');var out=[],ul=false;t.split('\n').forEach(function(l){var m=l.match(/^\s*[-•*]\s+(.*)/);if(m){if(!ul){out.push('<ul>');ul=true}out.push('<li>'+m[1]+'</li>')}else{if(ul){out.push('</ul>');ul=false}if(l.trim())out.push('<p>'+l+'</p>')}});if(ul)out.push('</ul>');return out.join('')}
 // --- Contexte envoyé à Jarvis : stats calculées + derniers trades (jamais de clé, jamais de photo)
 function context(){
@@ -1399,8 +1402,10 @@ function call(msgs,maxTok){
 function history(){var h=[];chat.forEach(function(m){var txt=(m.text||'')+(m.props&&m.props.length?'\n[Propositions faites : '+m.props.map(function(p){return p.label+(p.done?' (validée)':'')}).join(' ; ')+']':'');if(!txt.trim())return;var role=m.role==='a'?'assistant':'user',last=h[h.length-1];if(last&&last.role===role)last.content+='\n\n'+txt;else h.push({role:role,content:txt})});while(h.length&&h[0].role!=='user')h.shift();h=h.slice(-16);while(h.length&&h[0].role!=='user')h.shift();return h}
 function propLabel(name,i){if(name==='proposer_regles_anti_tilt'){var p=[];if(i.pertes_affilee!==undefined)p.push(i.pertes_affilee+' pertes d\'affilée → pause '+(i.pause_min||prefs.tilt.mins)+' min');if(i.perte_max_jour!==undefined)p.push('perte max/jour '+i.perte_max_jour+' $');if(i.trades_max_jour!==undefined)p.push('max '+i.trades_max_jour+' trades/jour');return '🛑 Règles anti-tilt : '+(p.join(', ')||'inchangées')}
   return '🎯 Objectif de la semaine'+(i.semaine_prochaine?' prochaine':'')+' : '+i.objectif}
-function ask(text,hidden,maxTok){
-  if(!on()||busy)return Promise.resolve();busy=true;
+function ask(text,hidden,maxTok,intent){
+  if(busy)return Promise.resolve();
+  if(!on()){if(!hidden){chat.push({role:'u',text:text});saveChat()}var r=LOC(intent||text);chat.push({role:'a',text:r.text,props:r.props||[],t:Date.now()});saveChat();draw();if(!$('aiSheet').classList.contains('on'))$('aiBtn').classList.add('new');return Promise.resolve()}
+  busy=true;
   chat.push({role:hidden?'user':'u',text:text,hidden:!!hidden});saveChat();draw(true);
   return call(history(),maxTok).then(function(j){
     var txt='',props=[];(j.content||[]).forEach(function(c){if(c.type==='text')txt+=c.text;else if(c.type==='tool_use')props.push({name:c.name,input:c.input,label:propLabel(c.name,c.input||{}),why:(c.input||{}).raison||''})});
@@ -1414,14 +1419,103 @@ function apply(mi,pi){var p=chat[mi].props[pi],i=p.input||{};
   else if(p.name==='proposer_objectif_semaine'){var tw=monday(parisNow().date);prefs.goals[i.semaine_prochaine?addDays(tw,7):tw]=String(i.objectif||'').slice(0,90)}
   save(PKEY,prefs);p.done=true;saveChat();render();draw();toast('✅ Appliqué')}
 function draw(typing){
-  var h='';if(!chat.length)h='<div class="m a">'+md("Salut, moi c'est **Jarvis**. Je connais tous tes trades. Demande-moi ce qui te coûte de l'argent, prépare ta journée avec moi ou fais ton débrief.")+'</div>';
+  var h='';if(!chat.length)h='<div class="m a">'+md("Salut, moi c'est **Jarvis**. Je connais tous tes trades. Touche une question en bas ou écris-moi : ta journée, ce qui te coûte, ton bilan, ton objectif, tes règles, si tu peux encore trader…")+'</div>';
   chat.forEach(function(m,mi){if(m.hidden)return;h+='<div class="m '+(m.role==='u'?'u':'a')+'">'+(m.role==='u'?esc(m.text).replace(/\n/g,'<br>'):md(m.text||'…'))+'</div>';
     (m.props||[]).forEach(function(p,pi){h+='<div class="pr'+(p.done?' done':'')+'"><b>'+esc(p.label)+'</b>'+(p.why?'<div class="mut" style="font-size:13px;margin-top:4px">'+esc(p.why)+'</div>':'')+'<button data-ap="'+mi+','+pi+'"'+(p.done?' disabled':'')+'>'+(p.done?'✓ Appliqué':'Valider')+'</button></div>'})});
   if(typing||busy)h+='<div class="m a ty"><span></span><span></span><span></span></div>';
   var el=$('aiMs');el.innerHTML=h;el.scrollTop=el.scrollHeight;
   Array.prototype.forEach.call(el.querySelectorAll('[data-ap]'),function(b){b.onclick=function(){var x=b.dataset.ap.split(',');apply(+x[0],+x[1])}});
 }
-var QK=['☀️ Prépare ma journée','💸 Qu\'est-ce qui me coûte le plus ?','📊 Débrief de ma semaine','🏆 Je suis dans les temps pour mon objectif ?','🛑 Règles anti-tilt idéales pour moi'];
+
+// --- Cerveau local (gratuit, hors ligne) ---
+function M(n){return money(Math.round(n))}
+function base(){
+  var s=sorted(),today=parisNow().date,days={},order=[];s.forEach(function(t){if(!days[t.date]){days[t.date]=[];order.push(t.date)}days[t.date].push(t)});
+  var tot=s.reduce(function(a,t){return a+t.pnl},0),sumP=function(a){return a.reduce(function(x,t){return x+t.pnl},0)};
+  var by=function(f,min){var o={};s.forEach(function(t){var k=f(t);if(k)(o[k]=o[k]||[]).push(t)});return Object.keys(o).filter(function(k){return o[k].length>=(min||3)}).map(function(k){var c=calc(o[k]);return {k:k,n:c.n,wr:c.wr,pnl:c.pnl}}).sort(function(a,b){return b.pnl-a.pnl})};
+  var bk=null;[1,2,3,4].forEach(function(k){var v=0;order.forEach(function(d){v+=sumP(days[d].slice(0,k))});if(!bk||v>bk.v)bk={k:k,v:v}});
+  var bl=null;[1,2,3].forEach(function(k){var v=0;order.forEach(function(d){var c=0;for(var i=0;i<days[d].length&&c<k;i++){v+=days[d][i].pnl;if(days[d][i].pnl<0)c++}});if(!bl||v>bl.v)bl={k:k,v:v}});
+  var tt=days[today]||[],lossRun=0;for(var i=tt.length-1;i>=0&&tt[i].pnl<0;i--)lossRun++;
+  var ls=s.filter(function(t){return t.pnl<0}),al=ls.length?-sumP(ls)/ls.length:0;
+  return {s:s,days:days,order:order,tot:tot,today:today,tt:tt,ttp:sumP(tt),lossRun:lossRun,ttLoss:tt.filter(function(t){return t.pnl<0}).length,
+    asset:by(function(t){return t.asset}),kz:by(function(t){return t.kz}),dir:by(function(t){return t.dir}),wd:by(function(t){return DAYS[new Date(t.date+'T12:00:00').getDay()]}),
+    bk:bk,bl:bl,al:al,sumP:sumP};
+}
+function dayLimit(b){var d=+prefs.tilt.day;if(d)return d;var x=Math.round((b.al*2)/50)*50;return Math.max(100,x||300)}
+function tiltProp(b){var k=b.bk&&b.bk.v>b.tot?b.bk.k:Math.min(3,b.bk?b.bk.k:3),l=Math.min(b.bl&&b.bl.v>b.tot?b.bl.k:2,k),d=dayLimit(b);
+  var inp={pertes_affilee:l,pause_min:60,perte_max_jour:d,trades_max_jour:k,raison:'Calculé sur ton historique : '+(b.bk&&b.bk.v>b.tot?'en t\'arrêtant à '+k+' trade'+(k>1?'s':'')+' par jour, tu aurais '+M(b.bk.v)+' au lieu de '+M(b.tot)+'.':'ces limites coupent tes pires journées.')};
+  return {name:'proposer_regles_anti_tilt',input:inp,label:propLabel('proposer_regles_anti_tilt',inp),why:inp.raison}}
+function goalProp(rule,why){var wd=new Date().getDay(),next=wd===0||wd===6,inp={objectif:rule,semaine_prochaine:next,raison:why};return {name:'proposer_objectif_semaine',input:inp,label:propLabel('proposer_objectif_semaine',inp),why:why}}
+function canTrade(b){
+  var k=+prefs.tilt.max||(b.bk?b.bk.k:3),l=+prefs.tilt.losses||(b.bl?b.bl.k:2),d=dayLimit(b),kz=currentKz(),K=b.kz.filter(function(x){return x.k===kz})[0];
+  if(locked())return {go:false,why:'L\'app est en pause anti-tilt. Respecte-la.'};
+  if(b.ttp<=-d)return {go:false,why:'Tu es à **'+M(b.ttp)+'** aujourd\'hui, ta limite est **-'+d+' $**.'};
+  if(b.tt.length>=k)return {go:false,why:'Tu as déjà pris **'+b.tt.length+' trade'+(b.tt.length>1?'s':'')+'** aujourd\'hui (max conseillé : '+k+').'};
+  if(b.ttLoss>=l)return {go:false,why:'Tu as déjà **'+b.ttLoss+' perte'+(b.ttLoss>1?'s':'')+'** aujourd\'hui. Ton historique dit d\'arrêter là.'};
+  if(K&&K.pnl<0&&K.n>=5)return {go:'bof',why:'Tu peux, mais tu es en **'+kz+'**, un créneau qui te coûte ('+M(K.pnl)+' sur '+K.n+' trades). Attends ton meilleur créneau.'};
+  return {go:true,why:'Encore '+(k-b.tt.length)+' trade'+(k-b.tt.length>1?'s':'')+' possible'+(k-b.tt.length>1?'s':'')+' aujourd\'hui, perte max restante **'+Math.round(d+b.ttp).toLocaleString('fr-FR')+' $**.'+(K&&K.pnl>0?' Bon créneau : '+kz+' ('+M(K.pnl)+').':'')};
+}
+var INT={
+  can:function(b){var c=canTrade(b);return {text:(c.go===true?'🟢 **Oui.** ':c.go==='bof'?'🟠 **Prudence.** ':'🔴 **Non, c\'est fini pour aujourd\'hui.** ')+c.why+(c.go===false?'\nFerme la plateforme. Tu reviens demain avec un compte intact.':'')}},
+  brief:function(b){
+    var L=['☀️ **Ton brief du jour**'],A=b.asset,K=b.kz.filter(function(x){return x.k!=='Hors KZ'}),D=b.dir;
+    if(A.length){var best=A[0],worst=A[A.length-1];L.push('- Actif : priorité **'+best.k+'** ('+M(best.pnl)+')'+(worst.pnl<0&&worst.k!==best.k?', évite **'+worst.k+'** ('+M(worst.pnl)+')':''))}
+    if(K.length&&K[0].pnl>0)L.push('- Créneau : **'+K[0].k+'** te réussit ('+M(K[0].pnl)+')'+(K[K.length-1].pnl<0&&K.length>1?', méfie-toi de **'+K[K.length-1].k+'**':''));
+    var hz=b.kz.filter(function(x){return x.k==='Hors KZ'})[0];if(hz&&hz.pnl<0)L.push('- Pas de trade hors killzone ('+M(hz.pnl)+' jusqu\'ici)');
+    if(D.length>1&&D[D.length-1].pnl<0)L.push('- '+D[0].k+'s ✅ ('+M(D[0].pnl)+'). '+D[D.length-1].k+'s seulement avec biais HTF clair ('+M(D[D.length-1].pnl)+')');
+    var k=+prefs.tilt.max||(b.bk?b.bk.k:3),l=+prefs.tilt.losses||(b.bl?b.bl.k:2);
+    L.push('- Limite : **'+k+' trade'+(k>1?'s':'')+' max**, stop après **'+l+' perte'+(l>1?'s':'')+'**, perte max **-'+dayLimit(b)+' $**');
+    var g=prefs.goals[monday(b.today)];if(g)L.push('- 🎯 Objectif de la semaine : **'+g+'**');
+    var B=prefs.big;if(B){var got=cash.filter(function(c){return c.type==='Payout reçu'}).reduce(function(x,c){return x+c.amt},0);L.push('- 🏆 '+Math.round(got/B.amt*100)+' % de tes '+B.amt.toLocaleString('fr-FR')+' $')}
+    if(b.tt.length)L.push('\nAujourd\'hui : '+b.tt.length+' trade'+(b.tt.length>1?'s':'')+', '+M(b.ttp)+'.');
+    return {text:L.join('\n')}},
+  cost:function(b){var G=goalsData();if(!G||!G.G.length)return {text:'Rien ne te coûte vraiment pour l\'instant. Continue de noter tes trades.'};
+    var L=['💸 **Ce qui te coûte le plus**'];G.G.slice(0,3).forEach(function(g,i){L.push((i+1)+'. **'+g.t+'** → '+M(g.imp)+' récupérables\n   '+g.why)});
+    L.push('\nCommence par la n°1 : une seule règle à la fois.');return {text:L.join('\n'),props:[goalProp(G.G[0].rule,'La règle qui t\'aurait le plus rapporté ('+M(G.G[0].imp)+').')]}},
+  week:function(b){var tw=monday(b.today),lw=addDays(tw,-7);var A=b.s.filter(function(t){return monday(t.date)===tw}),P=b.s.filter(function(t){return monday(t.date)===lw});
+    if(!A.length&&P.length){A=P;P=b.s.filter(function(t){return monday(t.date)===addDays(lw,-7)});tw=lw}
+    if(!A.length)return {text:'Pas encore de trade cette semaine.'};
+    var a=calc(A),p=calc(P),dd={};A.forEach(function(t){dd[t.date]=(dd[t.date]||0)+t.pnl});var ks=Object.keys(dd).sort(function(x,y){return dd[y]-dd[x]});
+    var L=['📊 **Bilan de ta semaine**','- '+a.n+' trades, '+pct(a.wr)+' gagnants, **'+M(a.pnl)+'**'+(p.n?' (semaine d\'avant : '+M(p.pnl)+')':''),'- Meilleur jour : '+fmtDay(ks[0])+' ('+M(dd[ks[0]])+')','- Pire jour : '+fmtDay(ks[ks.length-1])+' ('+M(dd[ks[ks.length-1]])+')'];
+    var many=ks.filter(function(d){return A.filter(function(t){return t.date===d}).length>=5});if(many.length)L.push('- ⚠️ '+many.length+' jour'+(many.length>1?'s':'')+' à 5 trades ou plus');
+    var g=prefs.goals[tw];if(g)L.push('- Objectif de la semaine : '+g);
+    var G=goalsData();if(G&&G.G[0])L.push('\n👉 Pour la semaine prochaine : **'+G.G[0].rule+'**');
+    return {text:L.join('\n'),props:G&&G.G[0]?[goalProp(G.G[0].rule,'Ta règle la plus rentable sur ton historique.')]:[]}},
+  best:function(b){var L=['⭐ **Ce qui marche le mieux pour toi**'],f=function(lab,arr){var x=arr.filter(function(y){return y.pnl>0})[0];if(x)L.push('- '+lab+' : **'+x.k+'** ('+M(x.pnl)+', '+pct(x.wr)+' gagnants, '+x.n+' trades)')};
+    f('Actif',b.asset);f('Créneau',b.kz);f('Sens',b.dir);f('Jour',b.wd);
+    var S=b.s.filter(function(t){return t.setup});if(S.length>=3){var st=(function(){var o={};S.forEach(function(t){(o[t.setup]=o[t.setup]||[]).push(t)});return Object.keys(o).map(function(k){return {k:k,c:calc(o[k])}}).sort(function(a,c){return c.c.pnl-a.c.pnl})[0]})();if(st&&st.c.pnl>0)L.push('- Setup : **'+st.k+'** ('+M(st.c.pnl)+')')}
+    if(b.bk)L.push('- Ton meilleur volume : **'+b.bk.k+' trade'+(b.bk.k>1?'s':'')+' par jour** ('+M(b.bk.v)+' sur ton historique)');
+    L.push('\nTon trade idéal = la combinaison de tout ça. Le reste, c\'est du bonus… ou du risque.');return {text:L.join('\n')}},
+  goal:function(b){var B=prefs.big;if(!B)return {text:'Tu n\'as pas encore de grand objectif. Fixe-le en haut de l\'accueil (ex. 10 000 $ de payouts avant une date).'};
+    var pays=cash.filter(function(c){return c.type==='Payout reçu'}),fees=cash.filter(function(c){return c.type!=='Payout reçu'}),sm=function(a){return a.reduce(function(x,c){return x+c.amt},0)};
+    var got=B.mode==='net'?sm(pays)-sm(fees):sm(pays),rest=B.amt-got,dl=Math.max(1,Math.round((new Date(B.date+'T12:00:00')-new Date(b.today+'T12:00:00'))/864e5)),perM=rest/(dl/30.44);
+    if(rest<=0)return {text:'🎉 **Objectif atteint !** Fixe-toi le suivant.'};
+    var L=['🏆 **'+B.amt.toLocaleString('fr-FR')+' $ avant le '+fmtD(B.date)+'**','- Déjà : **'+M(got)+'** ('+Math.round(got/B.amt*100)+' %)','- Il reste **'+M(rest)+'** en '+dl+' jours → **'+M(perM)+' par mois**'];
+    var m30=b.s.filter(function(t){return t.date>=addDays(b.today,-30)}).reduce(function(x,t){return x+t.pnl},0);
+    L.push('- Tes trades des 30 derniers jours : **'+M(m30)+'**'+(m30>=perM?' ✅ c\'est le bon rythme':' ❌ il te manque '+M(perM-m30)+' par mois'));
+    if(!pays.length)L.push('\nNote tes payouts dans Analyse → Argent pour un suivi exact.');
+    return {text:L.join('\n')}},
+  tilt:function(b){var p=tiltProp(b);return {text:'🛑 **Tes règles anti-tilt idéales**, calculées sur ton historique :\n- '+p.input.trades_max_jour+' trade'+(p.input.trades_max_jour>1?'s':'')+' max par jour\n- Stop après '+p.input.pertes_affilee+' perte'+(p.input.pertes_affilee>1?'s':'')+' d\'affilée, pause 60 min\n- Perte max du jour : -'+p.input.perte_max_jour+' $\n\nValide et l\'app se bloquera toute seule si tu dépasses.',props:[p]}},
+  help:function(){return {text:'Je ne suis pas sûr de comprendre. Je peux te dire **si tu peux encore trader**, te **préparer ta journée**, te montrer **ce qui te coûte**, faire ton **bilan de la semaine**, ce qui **marche le mieux**, où tu en es de ton **objectif**, ou te proposer des **règles anti-tilt**. Touche une question en bas.'}}
+};
+function after(t,b){
+  var c=canTrade(b),L=[],props=[];
+  if(t.pnl<0){L.push('❌ Perte de **'+M(t.pnl)+'**. Aujourd\'hui : '+b.tt.length+' trade'+(b.tt.length>1?'s':'')+', **'+M(b.ttp)+'**.');
+    var rv=revStats();if(rv.a.n>=3)L.push('Juste après une perte, ton historique : '+pct(rv.a.wr)+' de réussite.')}
+  else if(t.pnl>0)L.push('✅ **+'+Math.round(t.pnl)+' $**. Aujourd\'hui : '+M(b.ttp)+'.');
+  var D=b.dir.filter(function(x){return x.k===t.dir})[0];if(D&&D.pnl<0&&D.n>=5)L.push('⚠️ Tes '+t.dir.toLowerCase()+'s te coûtent '+M(D.pnl)+' au total.');
+  var A=b.asset.filter(function(x){return x.k===t.asset})[0];if(A&&A.pnl<0&&A.n>=5)L.push('⚠️ '+t.asset+' : '+M(A.pnl)+' sur '+A.n+' trades.');
+  if(t.emo==='Revanche'||t.emo==='FOMO')L.push('😤 '+t.emo+' notée. C\'est le moment de fermer la plateforme 15 minutes.');
+  L.push(c.go===false?'🔴 **Stop pour aujourd\'hui.** '+c.why:c.go==='bof'?'🟠 '+c.why:'🟢 '+c.why);
+  if(t.pnl>0&&c.go===true&&b.ttp>0&&b.tt.length>=2)L.push('Journée verte : la garder verte vaut plus qu\'un trade de plus.');
+  return {text:L.join('\n'),props:props};
+}
+LOC=function(x){var b=base();if(!b.s.length)return {text:'Note ou importe tes trades : je n\'ai encore rien à analyser.'};
+  if(x&&x.after)return after(x.after,b);
+  var q=String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  var I=x==='brief'?'brief':/(encore|continuer|arreter|stop|je peux|puis-je|feu)/.test(q)?'can':/(semaine|debrief|bilan)/.test(q)?'week':/(journee|brief|aujourd|prepare|matin)/.test(q)?'brief':/(coute|perd|fuite|erreur|probleme|pourquoi)/.test(q)?'cost':/(marche|meilleur|fort|reussi)/.test(q)?'best':/(objectif|payout|temps|10k|argent)/.test(q)?'goal':/(tilt|regle|limite)/.test(q)?'tilt':'help';
+  return INT[I](b)};
+var QK=['🚦 Je peux encore trader ?','☀️ Prépare ma journée','💸 Qu\'est-ce qui me coûte le plus ?','📊 Débrief de ma semaine','⭐ Ce qui marche le mieux','🏆 Je suis dans les temps pour mon objectif ?','🛑 Règles anti-tilt idéales pour moi'];
 $('aiQk').innerHTML=QK.map(function(q){return '<div>'+q+'</div>'}).join('');
 Array.prototype.forEach.call($('aiQk').children,function(c){c.onclick=function(){ask(c.textContent.replace(/^\S+\s/,''))}});
 function openS(){$('aiSheet').classList.add('on');$('aiBtn').classList.remove('new');draw()}
@@ -1430,7 +1524,7 @@ $('aiClear').onclick=function(){if(confirm('Effacer la conversation ?')){chat=[]
 $('aiSend').onclick=function(){var v=$('aiIn').value.trim();if(!v)return;$('aiIn').value='';$('aiIn').style.height='';ask(v)};
 $('aiIn').oninput=function(){this.style.height='';this.style.height=Math.min(120,this.scrollHeight)+'px'};
 // --- Réglages
-function ui(){$('aiBtn').classList.toggle('on',on());$('aiKey').value=ai.key?'••••••••••••'+ai.key.slice(-4):'';mark($('aiModel'),ai.model);mark($('aiPro'),ai.pro?'1':'0')}
+function ui(){$('aiBtn').classList.add('on');$('aiKey').value=ai.key?'••••••••••••'+ai.key.slice(-4):'';mark($('aiModel'),ai.model);mark($('aiPro'),ai.pro?'1':'0')}
 $('aiKey').onfocus=function(){if(ai.key)this.value=''};
 $('aiKey').onchange=function(){var v=this.value.trim();if(v&&v.indexOf('•')<0){ai.key=v;saveAi();toast('✨ Clé enregistrée sur ce téléphone')}ui()};
 $('aiKey').onblur=function(){ui()};
@@ -1439,14 +1533,15 @@ Array.prototype.forEach.call($('aiPro').children,function(c){c.onclick=function(
 $('aiTest').onclick=function(){if(!on())return toast('Colle d\'abord ta clé API');toast('⚡ Test en cours…');
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:ai.model,max_tokens:5,messages:[{role:'user',content:'ok'}]})})
   .then(function(r){return r.json().then(function(j){if(r.ok)toast('✅ Jarvis est connecté');else toast('❌ '+(r.status===401?'Clé refusée':(j.error&&j.error.message)||'Erreur '+r.status))})}).catch(function(){toast('❌ Pas de connexion')})};
-$('aiOff').onclick=function(){if(confirm('Désactiver Jarvis, oublier la clé et effacer la conversation ?')){ai={key:'',model:ai.model,pro:ai.pro,brief:''};saveAi();chat=[];saveChat();ui();toast('Jarvis désactivé')}};
+$('aiOff').onclick=function(){if(confirm('Oublier la clé API ? Jarvis repasse en mode gratuit.')){ai.key='';saveAi();ui();toast('Jarvis en mode gratuit')}};
 // --- Initiative : brief du jour à l'ouverture + réaction après chaque trade
-function brief(){if(!on()||!ai.pro)return;var d=parisNow().date;if(ai.brief===d||!trades.length)return;ai.brief=d;saveAi();
-  ask("[Ouverture de l'app] Fais-moi mon brief du jour en 4 lignes max : ce que je dois faire et éviter aujourd'hui d'après mes stats et mes derniers jours, et ma limite de la journée.",true,500)}
-window.aiHook=function(kind,t){if(!on()||!ai.pro||kind!=='trade')return;
+function brief(){if(!ai.pro)return;var d=parisNow().date;if(ai.brief===d||!trades.length)return;ai.brief=d;saveAi();
+  ask(on()?"[Ouverture de l'app] Fais-moi mon brief du jour en 4 lignes max : ce que je dois faire et éviter aujourd'hui d'après mes stats et mes derniers jours, et ma limite de la journée.":'',true,500,'brief')}
+window.aiHook=function(kind,t){if(!ai.pro||kind!=='trade')return;
   var today=parisNow().date,tt=trades.filter(function(x){return x.date===today});
   var losses=0;for(var i=tt.length-1;i>=0&&tt[i].pnl<0;i--)losses++;
   var flag=t.pnl<0||tt.length>=3||(t.errs&&t.errs.length)||t.emo==='Revanche'||t.emo==='FOMO'||t.plan===false;
+  if(!on()){var r=LOC({after:t});if(r){chat.push({role:'a',text:r.text,props:r.props||[],t:Date.now()});saveChat();$('aiBtn').classList.add('new')}return}
   if(!flag)return;
   ask('[Trade noté] '+JSON.stringify(slim(t))+" — "+tt.length+' trade(s) aujourd\'hui, '+losses+" perte(s) d'affilée. Réagis en 2-3 lignes : est-ce que je dois continuer ou m'arrêter, et pourquoi d'après mes chiffres.",true,350)};
 ui();setTimeout(brief,1500);
