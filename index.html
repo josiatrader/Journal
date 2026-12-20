@@ -374,6 +374,14 @@ nav .plus{color:#6d727b}
     <button class="btn2 danger" id="wipe">Tout effacer</button>
     <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
   </div>
+  <div class="card">
+    <b>📥 Importer depuis TopstepX</b>
+    <div class="mut" style="font-size:13px;margin-top:4px">Sur TopstepX : Trades → Exporter en CSV. Les entrées prises en plusieurs fois et sorties ensemble sont regroupées en un seul trade. Les trades déjà importés sont ignorés, tu peux réimporter chaque semaine.</div>
+    <div class="label">Compte</div>
+    <div class="chips" id="impAcc"></div>
+    <button class="btn2" id="impTsx">📥 Choisir le fichier CSV TopstepX</button>
+    <input type="file" id="tsxIn" accept=".csv,text/csv,text/plain" style="display:none">
+  </div>
   </div>
 </section>
 </main>
@@ -429,8 +437,8 @@ function parisNow(){
   var o={};p.forEach(function(x){o[x.type]=x.value});
   return {min:(+o.hour%24)*60+(+o.minute),date:o.year+'-'+o.month+'-'+o.day,hm:String(+o.hour%24).padStart(2,'0')+':'+o.minute};
 }
-function currentKz(){
-  var m=parisNow().min;
+function currentKz(){return kzOf(parisNow().min)}
+function kzOf(m){
   if(m>=120&&m<360)return 'Asie';
   if(m>=480&&m<660)return 'London';
   if(m>=870&&m<960)return 'NY AM';
@@ -509,11 +517,12 @@ $('saveBtn').onclick=function(){
   toast(msg);resetForm();go('home');
 };
 
-function streak(){var s=0;for(var i=trades.length-1;i>=0;i--){if(trades[i].plan)s++;else break}return s}
+function rated(t){return t.plan===true||t.plan===false}
+function streak(){var s=0;for(var i=trades.length-1;i>=0;i--){if(!rated(trades[i]))continue;if(trades[i].plan)s++;else break}return s}
 function calc(arr){
-  var n=arr.length,w=0,pnl=0,rs=[],plan=0,days={};
-  arr.forEach(function(t){pnl+=t.pnl;if(t.pnl>0)w++;if(t.r!==null&&t.r!==undefined)rs.push(t.r);if(t.plan)plan++;days[t.date]=(days[t.date]||0)+t.pnl});
-  return {n:n,wr:n?w/n:0,pnl:pnl,r:rs.length?rs.reduce(function(a,b){return a+b},0)/rs.length:null,plan:n?plan/n:0,days:days};
+  var n=arr.length,w=0,pnl=0,rs=[],plan=0,pn=0,days={};
+  arr.forEach(function(t){pnl+=t.pnl;if(t.pnl>0)w++;if(t.r!==null&&t.r!==undefined)rs.push(t.r);if(rated(t))pn++;if(t.plan)plan++;days[t.date]=(days[t.date]||0)+t.pnl});
+  return {n:n,wr:n?w/n:0,pnl:pnl,r:rs.length?rs.reduce(function(a,b){return a+b},0)/rs.length:null,plan:pn?plan/pn:0,pn:pn,days:days};
 }
 function pct(x){return Math.round(x*100)+' %'}
 
@@ -575,7 +584,7 @@ function equity(){
 function row(t){
   var col=t.pnl>0?'var(--win)':t.pnl<0?'var(--loss)':'var(--be)';
   var emo=EMO.filter(function(e){return e[1]===t.emo})[0];
-  return '<div class="tr"><div class="dot" style="background:'+col+'"></div><div class="m"><div class="t">'+esc(t.asset)+' '+(t.dir==='Long'?'📈':t.dir==='Short'?'📉':'')+' <span class="mut" style="font-weight:500;font-size:13px">'+esc(t.kz)+'</span> '+(emo?emo[0]:'')+(t.plan?'':' ⚠️')+(t.tilt?' 🛑':'')+(t.chk?' ✅':'')+'</div><div class="s">'+esc(t.acc)+(t.setup?' · '+esc(t.setup):'')+(t.errs&&t.errs.length?' · ⚠ '+esc(t.errs.join(', ')):'')+(t.note?' · '+esc(t.note):'')+'</div></div><div class="p '+cls(t.pnl)+'">'+money(t.pnl)+'<small>'+(t.r!==null&&t.r!==undefined?t.r.toFixed(2)+'R':'')+'</small></div>'+(t.photo?'<button class="ph" data-ph="'+t.id+'">📷</button>':'')+'<button class="del" data-id="'+t.id+'">✕</button></div>';
+  return '<div class="tr"><div class="dot" style="background:'+col+'"></div><div class="m"><div class="t">'+esc(t.asset)+' '+(t.dir==='Long'?'📈':t.dir==='Short'?'📉':'')+' <span class="mut" style="font-weight:500;font-size:13px">'+esc(t.kz)+'</span> '+(emo?emo[0]:'')+(t.plan===false?' ⚠️':'')+(t.imp?' 📥':'')+(t.tilt?' 🛑':'')+(t.chk?' ✅':'')+'</div><div class="s">'+esc(t.acc)+(t.setup?' · '+esc(t.setup):'')+(t.errs&&t.errs.length?' · ⚠ '+esc(t.errs.join(', ')):'')+(t.note?' · '+esc(t.note):'')+'</div></div><div class="p '+cls(t.pnl)+'">'+money(t.pnl)+'<small>'+(t.r!==null&&t.r!==undefined?t.r.toFixed(2)+'R':'')+'</small></div>'+(t.photo?'<button class="ph" data-ph="'+t.id+'">📷</button>':'')+'<button class="del" data-id="'+t.id+'">✕</button></div>';
 }
 function bindDel(root){
   Array.prototype.forEach.call(root.querySelectorAll('.del'),function(b){b.onclick=function(){if(confirm('Supprimer ce trade ?')){trades=trades.filter(function(t){return String(t.id)!==b.dataset.id});delPhoto(b.dataset.id);save(KEY,trades);render()}}});
@@ -589,7 +598,7 @@ function render(){
   renderEq();
   $('hWr').textContent=a.n?pct(a.wr):'—';
   $('hR').textContent=a.r!==null?a.r.toFixed(2)+'R':'—';
-  $('hPlan').textContent=a.n?pct(a.plan):'—';
+  $('hPlan').textContent=a.pn?pct(a.plan):'—';
   $('hStreak').textContent=streak();
   var tp=tt.reduce(function(s,t){return s+t.pnl},0);
   $('tPnl').textContent=money(tp);$('tPnl').className='p '+cls(tp);
@@ -625,7 +634,7 @@ function render(){
     h+=group('Par jour de la semaine',['Lundi','Mardi','Mercredi','Jeudi','Vendredi'],'_wd');
     h+=overCard();
     h+=group('Par émotion',EMO.map(function(e){return e[1]}),'emo',function(k){var e=EMO.filter(function(x){return x[1]===k})[0];return (e?e[0]+' ':'')+k});
-    var pY=calc(trades.filter(function(t){return t.plan})),pN=calc(trades.filter(function(t){return !t.plan}));
+    var pY=calc(trades.filter(function(t){return t.plan})),pN=calc(trades.filter(function(t){return t.plan===false}));
     h+='<div class="card"><b>Plan respecté vs non</b><div class="grid" style="margin-top:10px"><div class="stat"><div class="l">👍 Oui · '+pY.n+' trade'+(pY.n>1?'s':'')+'</div><div class="v '+cls(pY.pnl)+'">'+money(pY.pnl)+'</div></div><div class="stat"><div class="l">👎 Non · '+pN.n+' trade'+(pN.n>1?'s':'')+'</div><div class="v '+cls(pN.pnl)+'">'+money(pN.pnl)+'</div></div></div></div>';
     $('stats').innerHTML=h;
   }
@@ -664,7 +673,7 @@ function insights(){
   if(ec.length)L.push('💸 Ton erreur la plus chère : <b>'+esc(ec[0].k)+'</b>, '+money(ec[0].s.pnl)+' sur '+ec[0].s.n+' trade'+(ec[0].s.n>1?'s':'')+'.');
   var cb=calc(trades.filter(function(t){return t.bias==='contre'}));if(cb.n>=2&&cb.pnl<0)L.push('↩️ Trader contre le biais HTF t\'a coûté '+money(cb.pnl)+'.');
   var mc=calc(trades.filter(function(t){return t.exit==='Coupé à la main'}));if(mc.n>=2)L.push('✋ Trades coupés à la main : '+mc.n+', pour '+money(mc.pnl)+'.');
-  var pN=calc(trades.filter(function(t){return !t.plan}));if(pN.n&&pN.pnl<0)L.push('📏 Hors plan, tu as perdu '+money(pN.pnl)+'. Respecter ton plan, c\'est de l\'argent gagné.');
+  var pN=calc(trades.filter(function(t){return t.plan===false}));if(pN.n&&pN.pnl<0)L.push('📏 Hors plan, tu as perdu '+money(pN.pnl)+'. Respecter ton plan, c\'est de l\'argent gagné.');
   var rv=calc(trades.filter(function(t){return t.emo==='Revanche'||t.emo==='FOMO'}));if(rv.n&&rv.pnl<0)L.push('😡 Revanche + FOMO : '+money(rv.pnl)+'.');
   var tl=calc(trades.filter(function(t){return t.tilt}));if(tl.n)L.push('🛑 Trades pris pendant un blocage anti-tilt : '+tl.n+', pour '+money(tl.pnl)+'.');
   var cY=calc(trades.filter(function(t){return t.chk===true})),cN=calc(trades.filter(function(t){return t.chk===false}));
@@ -768,9 +777,53 @@ $('fileIn').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new 
 $('expCsv').onclick=function(){
   var h=['Date','Compte','Actif','Killzone','Sens','Resultat $','Risque $','R','Plan respecte','Emotion','Setup','Biais HTF','Sortie','Erreurs','Note'];
   var q=function(v){v=String(v===null||v===undefined?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  var lines=[h.join(';')].concat(trades.map(function(t){return [t.date,t.acc,t.asset,t.kz,t.dir,String(t.pnl).replace('.',','),String(t.risk).replace('.',','),t.r!==null&&t.r!==undefined?t.r.toFixed(2).replace('.',','):'',t.plan?'Oui':'Non',t.emo,t.setup,t.bias,t.exit,(t.errs||[]).join(', '),t.note].map(q).join(';')}));
+  var lines=[h.join(';')].concat(trades.map(function(t){return [t.date,t.acc,t.asset,t.kz,t.dir,String(t.pnl).replace('.',','),String(t.risk).replace('.',','),t.r!==null&&t.r!==undefined?t.r.toFixed(2).replace('.',','):'',t.plan===true?'Oui':t.plan===false?'Non':'',t.emo,t.setup,t.bias,t.exit,(t.errs||[]).join(', '),t.note].map(q).join(';')}));
   download('journal-trading.csv','\ufeff'+lines.join('\n'),'text/csv');toast('📊 CSV exporté');
 };
+
+// ===== Import TopstepX =====
+var impAccSel=prefs.acc||ACCS[0];
+function renderImpAcc(){var el=$('impAcc');if(!el)return;el.innerHTML=ACCS.map(function(a){return '<div class="chip'+(a===impAccSel?' on':'')+'">'+esc(a)+'</div>'}).join('');Array.prototype.forEach.call(el.children,function(c,i){c.onclick=function(){impAccSel=ACCS[i];renderImpAcc()}})}
+renderImpAcc();
+function csvRows(txt){var out=[],row=[],f='',q=false;txt=txt.replace(/^\ufeff/,'');for(var i=0;i<txt.length;i++){var ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(f);f='';if(row.join('').trim())out.push(row);row=[]}else f+=ch}row.push(f);if(row.join('').trim())out.push(row);return out}
+// "11/20/2026 16:35:32 +01:00" -> {date:'2026-11-20',hm:'16:35',ts:ms,min:..} en heure de Paris
+function tsxTime(v){var m=String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?\s*([+-]\d{2}):?(\d{2})?/);if(!m)return null;
+  var off=(m[7][0]==='-'?-1:1)*(Math.abs(+m[7])*60+(+(m[8]||0)));
+  var ts=Date.UTC(+m[3],+m[1]-1,+m[2],+m[4],+m[5],+m[6])-off*60000;
+  var p=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts));var o={};p.forEach(function(x){o[x.type]=x.value});
+  var hh=String(+o.hour%24).padStart(2,'0');return {ts:ts,date:o.year+'-'+o.month+'-'+o.day,hm:hh+':'+o.minute,min:(+hh)*60+(+o.minute)}}
+function importTsx(txt,acc){
+  var rows=csvRows(txt);if(rows.length<2)throw 'vide';
+  var H=rows[0].map(function(h){return h.trim().toLowerCase()}),ix=function(n){return H.indexOf(n)};
+  var need=['id','contractname','enteredat','exitedat','entryprice','exitprice','pnl','size','type'];
+  need.forEach(function(n){if(ix(n)<0)throw 'colonne '+n});
+  var seen={};trades.forEach(function(t){(t.tsxIds||[]).forEach(function(i){seen[i]=1})});
+  var groups={},order=[];
+  rows.slice(1).forEach(function(r){
+    var g=function(n){return ix(n)<0?'':String(r[ix(n)]||'').trim()};
+    var id=g('id');if(!id||seen[id])return;
+    var en=tsxTime(g('enteredat')),ex=tsxTime(g('exitedat'));if(!en||!ex)return;
+    var k=g('contractname')+'|'+g('type')+'|'+ex.ts;
+    if(!groups[k]){groups[k]={c:g('contractname'),dir:g('type'),en:en,ex:ex,ids:[],pnl:0,fees:0,qty:0,ent:0,exitP:+g('exitprice')};order.push(k)}
+    var G=groups[k],q=+g('size')||1;
+    if(en.ts<G.en.ts)G.en=en;
+    G.ids.push(id);G.pnl+=+g('pnl')||0;G.fees+=(+g('fees')||0);G.qty+=q;G.ent+=(+g('entryprice'))*q;
+  });
+  var added=[],usedId={};trades.forEach(function(t){usedId[t.id]=1});
+  order.forEach(function(k,i){
+    var G=groups[k],net=Math.round((G.pnl-G.fees)*100)/100,sym=G.c.replace(/[FGHJKMNQUVXZ]\d{1,2}$/,''),dur=Math.round((G.ex.ts-G.en.ts)/60000);
+    var avg=G.ent/G.qty,dec=String(G.exitP).split('.')[1];
+    var nid=G.en.ts;while(usedId[nid])nid++;usedId[nid]=1;
+    added.push({id:nid,date:G.en.date,time:G.en.hm,res:net>0?'win':net<0?'loss':'be',pnl:net,risk:0,r:null,kz:kzOf(G.en.min),dir:G.dir==='Long'||G.dir==='Short'?G.dir:'',emo:'',asset:sym,acc:acc,
+      note:G.qty+' contrat'+(G.qty>1?'s':'')+' · '+(+avg.toFixed(dec?Math.min(dec.length,2):2))+' → '+G.exitP+' · '+(dur<60?dur+' min':Math.floor(dur/60)+'h'+String(dur%60).padStart(2,'0'))+' · frais '+(Math.round(G.fees*100)/100)+' $',
+      setup:'',bias:'',exit:'',errs:[],imp:'tsx',tsxIds:G.ids,qty:G.qty,entry:avg,exitPx:G.exitP,brut:G.pnl,fees:G.fees});
+    if(sym&&ASSETS.indexOf(sym)<0)ASSETS.push(sym);
+  });
+  trades=trades.concat(added);save(KEY,trades);
+  return added.length;
+}
+$('impTsx').onclick=function(){$('tsxIn').click()};
+$('tsxIn').onchange=function(e){var f=e.target.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){try{var n=importTsx(r.result,impAccSel);render();toast(n?'📥 '+n+' trade'+(n>1?'s':'')+' importé'+(n>1?'s':''):'Rien de nouveau : tout est déjà importé')}catch(x){toast('Fichier TopstepX invalide'+(typeof x==='string'?' ('+x+')':''))}};r.readAsText(f)};
 $('consInput').onchange=function(){prefs.cons=+this.value||40;save(PKEY,prefs);render()};
 $('wipe').onclick=function(){if(confirm('Effacer TOUS les trades ? Fais une sauvegarde avant.')){trades=[];save(KEY,trades);render();toast('Journal effacé')}};
 
@@ -873,7 +926,7 @@ function renderAccs(){
     saveAccs();
   };
 }
-function saveAccs(){editAcc=-1;save(AKEY,accts);ACCS=accts.map(function(a){return a.name});chips($('fAcc'),ACCS,'acc');Array.prototype.forEach.call($('fAcc').children,function(c){var o=c.onclick;c.onclick=function(){o();hedge()}});render();toast('Comptes enregistrés')}
+function saveAccs(){editAcc=-1;save(AKEY,accts);ACCS=accts.map(function(a){return a.name});if(ACCS.indexOf(impAccSel)<0)impAccSel=ACCS[0];renderImpAcc();chips($('fAcc'),ACCS,'acc');Array.prototype.forEach.call($('fAcc').children,function(c){var o=c.onclick;c.onclick=function(){o();hedge()}});render();toast('Comptes enregistrés')}
 
 // ===== Argent (payouts & frais) =====
 var CTYPES=['Payout reçu','Challenge','Reset','Activation','Abonnement','Autre frais'];
@@ -1019,7 +1072,7 @@ function anaMC(){
 
 // --- Le trader que tu pourrais être
 function anaTwin(){
-  var s=sorted();if(s.length<3)return '';
+  var s=sorted().filter(rated);if(s.length<3)return '';
   var pY=calc(s.filter(function(t){return t.plan})),all=calc(s),cost=pY.pnl-all.pnl;
   var a=[0],b=[0],c1=0,c2=0;s.forEach(function(t){c1+=t.pnl;if(t.plan)c2+=t.pnl;a.push(c1);b.push(c2)});
   var mn=Math.min.apply(null,a.concat(b)),mx=Math.max.apply(null,a.concat(b)),W=320,H=110,rg=(mx-mn)||1;
