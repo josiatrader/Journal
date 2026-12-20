@@ -52,7 +52,7 @@ input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent
 .emo div small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
 .emo div.on{border-color:var(--acc);background:#2a2412}
 .save{width:100%;margin-top:18px;padding:18px;border:0;border-radius:16px;background:var(--acc);color:#111;font-size:18px;font-weight:800;cursor:pointer}
-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,15,20,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,15,20,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 nav button{background:none;border:0;color:var(--mut);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer}
 nav button i{font-style:normal;font-size:22px}
 nav button.on{color:var(--acc)}
@@ -180,6 +180,41 @@ svg{display:block;width:100%}
 <!-- JOURNAL -->
 <section class="view" id="v-list"><div id="list"></div></section>
 
+<!-- CALCULATEUR -->
+<section class="view" id="v-calc">
+  <div class="label" style="margin-top:4px">Compte Topstep</div>
+  <div class="seg2" id="cType">
+    <div class="sbtn neutral" data-v="combine">Combine</div>
+    <div class="sbtn neutral" data-v="xfa">Express Funded</div>
+  </div>
+  <div class="seg" id="cSize" style="margin-top:8px">
+    <div class="sbtn neutral" data-v="50">50K</div>
+    <div class="sbtn neutral" data-v="100">100K</div>
+    <div class="sbtn neutral" data-v="150">150K</div>
+  </div>
+  <div id="cBalWrap">
+    <div class="label">Solde XFA actuel (profit, $)</div>
+    <input id="cBal" type="number" inputmode="decimal" placeholder="0">
+  </div>
+  <div class="label">Instrument</div>
+  <div class="chips" id="cInst"></div>
+  <div class="row" style="margin-top:6px">
+    <div><div class="label">Risque ($)</div><input id="cRisk" type="number" inputmode="decimal" placeholder="200"></div>
+    <div><div class="label" id="cStopLbl">Stop (points)</div><input id="cStop" type="number" inputmode="decimal" placeholder="3"></div>
+  </div>
+  <div class="seg2" id="cUnit" style="margin-top:8px">
+    <div class="sbtn neutral" data-v="pts">En points</div>
+    <div class="sbtn neutral" data-v="ticks">En ticks</div>
+  </div>
+  <div class="label">Prix d'entrée (facultatif)</div>
+  <div class="row">
+    <div><input id="cEntry" type="number" inputmode="decimal" placeholder="Ex. 2650.5"></div>
+    <div class="seg2" id="cSide"><div class="sbtn win" data-v="Long">Long</div><div class="sbtn loss" data-v="Short">Short</div></div>
+  </div>
+  <div id="cOut" style="margin-top:16px"></div>
+  <div class="mut" style="font-size:12px;line-height:1.5;margin:6px 4px 14px">Limites Topstep relevées en décembre 2026 (Combine 5/10/15 lots, plan de scaling XFA, limites spéciales or et argent). Elles peuvent changer : en cas de doute, ton tableau de bord Topstep fait foi.</div>
+</section>
+
 <!-- STATS -->
 <section class="view" id="v-stats"><div id="stats"></div>
   <div class="card">
@@ -200,6 +235,7 @@ svg{display:block;width:100%}
   <button data-v="home" class="on"><i>🏠</i>Accueil</button>
   <button data-v="list"><i>📒</i>Journal</button>
   <button data-v="add" class="plus"><i>+</i>Trade</button>
+  <button data-v="calc"><i>🧮</i>Calcul</button>
   <button data-v="stats"><i>📊</i>Stats</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -410,10 +446,87 @@ function insights(){
   if(!L.length)L.push('Continue à noter tes trades, les tendances apparaîtront vite.');
   return '<div class="card"><b>💡 Tes enseignements</b><div style="font-size:14px;line-height:1.55;margin-top:8px">'+L.map(function(x){return '<div style="margin-bottom:6px">'+x+'</div>'}).join('')+'</div></div>';
 }
+// ===== Calculateur Topstep =====
+var INST={
+  MGC:{n:'Micro Or',t:0.1,v:1,micro:1,big:'GC'}, GC:{n:'Or',t:0.1,v:10},
+  MNQ:{n:'Micro Nasdaq',t:0.25,v:0.5,micro:1,big:'NQ'}, NQ:{n:'Nasdaq',t:0.25,v:5},
+  MES:{n:'Micro S&P',t:0.25,v:1.25,micro:1,big:'ES'}, ES:{n:'S&P 500',t:0.25,v:12.5},
+  MYM:{n:'Micro Dow',t:1,v:0.5,micro:1,big:'YM'}, YM:{n:'Dow',t:1,v:5},
+  M2K:{n:'Micro Russell',t:0.1,v:0.5,micro:1,big:'RTY'}, RTY:{n:'Russell',t:0.1,v:5},
+  MCL:{n:'Micro Pétrole',t:0.01,v:1,micro:1,big:'CL'}, CL:{n:'Pétrole',t:0.01,v:10},
+  SIL:{n:'Micro Argent',t:0.005,v:5,micro:1}
+};
+var calc0=prefs.calc||{type:'xfa',size:'50',inst:'MGC',unit:'pts',bal:'',risk:'',side:'Long'};
+var cs=calc0;
+function lotsFor(){
+  var sz=+cs.size,b=parseFloat(cs.bal)||0;
+  if(cs.type==='combine')return {lots:sz/10,why:'Combine '+sz+'K : '+(sz/10)+' lots max'};
+  var l;
+  if(sz===50)l=b<1500?2:b<2000?3:5;
+  else if(sz===100)l=b<1500?3:b<2000?4:b<3000?5:10;
+  else l=b<1500?3:b<2000?4:b<3000?5:b<4500?10:15;
+  return {lots:l,why:'XFA '+sz+'K, scaling à '+money(b).replace('+','')+' : '+l+' lots'};
+}
+function maxFor(sym){
+  var sz=+cs.size,b=parseFloat(cs.bal)||0,i=INST[sym];
+  if(sym==='GC'||sym==='MGC'){
+    var m;
+    if(cs.type==='combine')m={50:30,100:60,150:90}[sz];
+    else if(sz===50)m=b<1500?12:b<2000?18:30;
+    else if(sz===100)m=b<1500?18:b<2000?25:b<3000?30:60;
+    else m=b<1500?18:b<2000?25:b<3000?30:b<4500?60:90;
+    var g={12:1,18:1,25:2,30:3,60:6,90:9}[m];
+    return sym==='MGC'?{max:m,why:'Limite spéciale or : '+m+' MGC max'}:{max:g,why:'Limite spéciale or : '+g+' GC max'};
+  }
+  if(sym==='SIL'){
+    var k;
+    if(cs.type==='combine')k={50:2,100:5,150:7}[sz];
+    else if(sz===50)k=b<2000?1:2;
+    else if(sz===100)k=b<1500?1:b<3000?2:5;
+    else k=b<1500?1:b<3000?2:b<4500?5:7;
+    return {max:k,why:'Limite spéciale argent : '+k+' SIL max'};
+  }
+  var L=lotsFor();return {max:i.micro?L.lots*10:L.lots,why:L.why+(i.micro?' = '+(L.lots*10)+' micros':'')};
+}
+function dec(t){var s=String(t);return s.indexOf('.')<0?0:s.split('.')[1].length}
+function calcRender(){
+  $('cBalWrap').style.display=cs.type==='xfa'?'block':'none';
+  $('cStopLbl').textContent=cs.unit==='pts'?'Stop (points)':'Stop (ticks)';
+  mark($('cType'),cs.type);mark($('cSize'),cs.size);mark($('cInst'),cs.inst);mark($('cUnit'),cs.unit);mark($('cSide'),cs.side);
+  var i=INST[cs.inst],risk=parseFloat($('cRisk').value),stop=parseFloat($('cStop').value),out=$('cOut');
+  var M=maxFor(cs.inst);
+  if(!risk||!stop){out.innerHTML='<div class="card"><div class="mut" style="font-size:14px">Entre ton risque en $ et ton stop pour voir ta taille de position.</div><div style="margin-top:10px;font-size:14px">Max autorisé sur '+cs.inst+' : <b>'+M.max+' contrat'+(M.max>1?'s':'')+'</b><div class="mut" style="font-size:12px">'+M.why+'</div></div><div class="mut" style="font-size:12px;margin-top:8px">1 tick '+cs.inst+' = '+i.t+' pt = '+i.v+' $</div></div>';return}
+  var ticks=cs.unit==='pts'?Math.round(stop/i.t):Math.round(stop);
+  if(ticks<1){out.innerHTML='<div class="card neg">Stop trop petit.</div>';return}
+  var per=ticks*i.v,raw=Math.floor(risk/per+1e-9),n=Math.min(raw,M.max),real=n*per;
+  var h='<div class="card" style="border-color:'+(n>0?'var(--acc)':'var(--loss)')+'">';
+  h+='<div class="mut" style="font-size:13px">Taille de position</div><div class="big" style="color:'+(n>0?'var(--acc)':'var(--loss)')+'">'+n+' '+cs.inst+'</div>';
+  h+='<div class="mut" style="font-size:13px">'+i.n+' · stop '+ticks+' ticks ('+(ticks*i.t).toFixed(dec(i.t))+' pts) · '+per.toLocaleString('fr-FR')+' $ par contrat</div>';
+  h+='<div class="grid" style="margin-top:12px"><div class="stat"><div class="l">Risque réel</div><div class="v neg">'+(n?'-'+real.toLocaleString('fr-FR')+' $':'—')+'</div></div><div class="stat"><div class="l">Max Topstep</div><div class="v">'+M.max+'</div></div></div>';
+  if(raw===0){h+='<div style="margin-top:10px;font-size:14px" class="neg">Avec ce stop, 1 contrat risque déjà '+per.toLocaleString('fr-FR')+' $. '+(i.micro?'Réduis ton stop ou augmente ton risque.':'Passe en micro ou réduis ton stop.')+'</div>'}
+  else if(raw>M.max){h+='<div style="margin-top:10px;font-size:14px;color:var(--acc)">⚠️ Ton risque permettrait '+raw+' contrats, mais Topstep te limite à '+M.max+'.</div>'}
+  h+='<div class="mut" style="font-size:12px;margin-top:6px">'+M.why+'</div>';
+  if(n>0){
+    var e=parseFloat($('cEntry').value),sg=cs.side==='Long'?1:-1,d=dec(i.t),sd=ticks*i.t;
+    h+='<div class="label" style="margin-top:14px">Objectifs</div>';
+    h+=[['SL',-1],['1R',1],['2R',2],['3R',3]].map(function(x){var px=e?(e+sg*x[1]*sd).toFixed(d):'';var g=x[1]*real;return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><b>'+x[0]+'</b><span class="mut">'+(px?px:(x[1]<0?'-':'+')+(Math.abs(x[1])*sd).toFixed(d)+' pts')+'</span><b class="'+(g<0?'neg':'pos')+'">'+(g<0?'-':'+')+Math.abs(g).toLocaleString('fr-FR')+' $</b></div>'}).join('');
+    if(cs.inst==='MGC'||cs.inst==='GC')h+='<div class="mut" style="font-size:12px;margin-top:8px">📰 Annonce majeure (5 min avant et après) : pas de nouvelle position sur GC, et MGC limité à '+({50:3,100:6,150:9}[+cs.size])+' contrats à l\'ouverture.</div>';
+    h+='<button class="save" id="cUse">Noter ce trade</button>';
+  }
+  h+='</div>';out.innerHTML=h;
+  var u=$('cUse');if(u)u.onclick=function(){prefs.asset=cs.inst;prefs.risk=String(real);save(PKEY,prefs);if(ASSETS.indexOf(cs.inst)<0){ASSETS.push(cs.inst);chips($('fAsset'),ASSETS,'asset');Array.prototype.forEach.call($('fAsset').children,function(c){var o=c.onclick;c.onclick=function(){o();hedge()}})}go('add');form.dir=cs.side;mark($('fDir'),cs.side);hedge()};
+  cs.bal=$('cBal').value;cs.risk=$('cRisk').value;prefs.calc=cs;save(PKEY,prefs);
+}
+Object.keys(INST).forEach(function(k){var c=document.createElement('div');c.className='chip';c.textContent=k;c.onclick=function(){cs.inst=k;calcRender()};$('cInst').appendChild(c)});
+[['cType','type'],['cSize','size'],['cUnit','unit'],['cSide','side']].forEach(function(x){Array.prototype.forEach.call($(x[0]).children,function(c){c.onclick=function(){cs[x[1]]=c.dataset.v;calcRender()}})});
+['cRisk','cStop','cBal','cEntry'].forEach(function(id){$(id).oninput=calcRender});
+$('cBal').value=cs.bal||'';$('cRisk').value=cs.risk||'';
+
 function go(v){
   Array.prototype.forEach.call(document.querySelectorAll('.view'),function(s){s.classList.toggle('on',s.id==='v-'+v)});
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   if(v==='add')resetForm();
+  if(v==='calc')calcRender();
   render();window.scrollTo(0,0);
 }
 Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.onclick=function(){go(b.dataset.v)}});
