@@ -177,6 +177,21 @@ nav .plus{color:#6d727b}
 .lock{background:radial-gradient(80% 50% at 50% 20%,rgba(255,92,108,.15),transparent),rgba(6,7,8,.97)}
 .del{color:#5d626b}
 .empty b{font-size:40px}
+.pin{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#1a1510 0%,#060708 60%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px calc(24px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+.pin.on{display:flex}
+.pin .pi{font-size:40px}
+.pin h2{margin:10px 0 4px;font-size:22px;font-weight:800;letter-spacing:-.3px}
+.pin .pm{color:var(--mut);font-size:14px;min-height:20px;text-align:center}
+.pin .pd{display:flex;gap:14px;margin:26px 0 30px}
+.pin .pd i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--acc);display:block;transition:background .15s}
+.pin .pd i.f{background:var(--acc)}
+.pin .pd.err{animation:pshk .35s}
+@keyframes pshk{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pin .pk{display:grid;grid-template-columns:repeat(3,76px);gap:16px 26px}
+.pin .pk button{width:76px;height:76px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-size:30px;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pin .pk button:active{background:rgba(217,178,106,.3)}
+.pin .pk button.t{border:0;background:none;font-size:15px;color:var(--mut)}
+.pin .pf{margin-top:26px;background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -375,6 +390,12 @@ nav .plus{color:#6d727b}
     <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
   </div>
   <div class="card">
+    <b>🔒 Code d'accès</b>
+    <div class="mut" style="font-size:13px;margin-top:4px" id="pinInfo"></div>
+    <button class="btn2" id="pinSet"></button>
+    <button class="btn2 danger" id="pinOff" style="display:none">Désactiver le code</button>
+  </div>
+  <div class="card">
     <b>📥 Importer depuis TopstepX</b>
     <div class="mut" style="font-size:13px;margin-top:4px">Sur TopstepX : Trades → Exporter en CSV. Les entrées prises en plusieurs fois et sorties ensemble sont regroupées en un seul trade. Les trades déjà importés sont ignorés, tu peux réimporter chaque semaine.</div>
     <div class="label">Compte</div>
@@ -406,6 +427,10 @@ nav .plus{color:#6d727b}
 </div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt="Capture du trade"></div>
 <div class="toast" id="toast"></div>
+<div class="pin" id="pin"><div class="pi">🔒</div><h2 id="pinT">Journal PRO</h2><div class="pm" id="pinM">Entre ton code</div><div class="pd" id="pinD"></div>
+<div class="pk" id="pinK"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="t" id="pinX"></button><button>0</button><button class="t" id="pinB">⌫</button></div>
+<button class="pf" id="pinF">Code oublié ?</button></div>
+<script>try{if(localStorage.getItem('jt_pin_v1'))document.getElementById('pin').classList.add('on')}catch(e){}</script>
 
 <script>
 (function(){
@@ -1151,6 +1176,52 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 
 setInterval(function(){$('kzNow').textContent=currentKz()},30000);
 resetForm();render();showLock();
+})();
+</script>
+<script>
+(function(){
+var PK='jt_pin_v1',LEN=6,$=function(i){return document.getElementById(i)};
+var el=$('pin'),dots=$('pinD'),buf='',mode='unlock',first='',onDone=null,fails=+(sessionStorage.getItem('jt_pf')||0),until=0,hiddenAt=0;
+function get(){try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}}
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function derive(code,salt){var e=new TextEncoder();return crypto.subtle.importKey('raw',e.encode(code),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:150000,hash:'SHA-256'},k,256)}).then(hex)}
+function draw(){var h='';for(var i=0;i<LEN;i++)h+='<i'+(i<buf.length?' class="f"':'')+'></i>';dots.innerHTML=h}
+function msg(t){$('pinM').textContent=t}
+function shake(t){dots.classList.remove('err');void dots.offsetWidth;dots.classList.add('err');if(navigator.vibrate)navigator.vibrate(120);buf='';draw();msg(t)}
+function open(m,cb){mode=m;onDone=cb||null;buf='';first='';draw();el.classList.add('on');
+  $('pinT').textContent=m==='unlock'?'Journal PRO':m==='off'?'Désactiver le code':'Nouveau code';
+  msg(m==='set'?'Choisis un code à '+LEN+' chiffres':'Entre ton code');
+  $('pinX').textContent=m==='unlock'?'':'Annuler';$('pinF').style.display=m==='unlock'?'':'none'}
+function close(){el.classList.remove('on');buf=''}
+function submit(){
+  var code=buf;
+  if(mode==='set'){
+    if(!first){first=code;buf='';draw();msg('Confirme ton code');return}
+    if(code!==first){first='';return shake('Les codes ne correspondent pas. Recommence.')}
+    var salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+    derive(code,salt).then(function(h){localStorage.setItem(PK,JSON.stringify({s:salt,h:h}));close();ui();if(onDone)onDone()});return}
+  var c=get();if(!c){close();return}
+  if(Date.now()<until)return shake('Patiente quelques secondes…');
+  derive(code,c.s).then(function(h){
+    if(h===c.h){fails=0;sessionStorage.removeItem('jt_pf');if(mode==='off'){localStorage.removeItem(PK);ui()}close();if(onDone)onDone();return}
+    fails++;sessionStorage.setItem('jt_pf',fails);
+    if(fails>=5){until=Date.now()+30000*Math.pow(2,fails-5);return shake('Trop d\'essais. Réessaie dans '+Math.round((until-Date.now())/1000)+' s')}
+    shake('Code incorrect')});
+}
+Array.prototype.forEach.call($('pinK').children,function(b){b.onclick=function(){
+  if(b.id==='pinB'){buf=buf.slice(0,-1);draw();return}
+  if(b.id==='pinX'){if(mode!=='unlock')close();return}
+  if(buf.length>=LEN)return;buf+=b.textContent;draw();if(buf.length===LEN)setTimeout(submit,120)}});
+$('pinF').onclick=function(){if(confirm('Sans le code, la seule solution est d\'effacer TOUT le journal de ce téléphone (trades, comptes, réglages). Tu pourras ensuite restaurer une sauvegarde. Continuer ?')&&confirm('Dernière confirmation : tout effacer ?')){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('jt_')===0)ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)});try{indexedDB.deleteDatabase('jt_photos')}catch(e){}location.reload()}};
+function ui(){var on=!!get();$('pinInfo').textContent=on?'Activé : Journal PRO demande ton code à l\'ouverture et après 1 min hors de l\'app.':'Protège ton journal : personne ne voit tes trades sans ton code à '+LEN+' chiffres.';$('pinSet').textContent=on?'🔑 Changer le code':'🔒 Activer le code';$('pinOff').style.display=on?'':'none'}
+$('pinSet').onclick=function(){if(get())open('unlock',function(){open('set',function(){toast2('🔒 Code modifié')})});else open('set',function(){toast2('🔒 Code activé')})};
+$('pinOff').onclick=function(){open('off',function(){toast2('Code désactivé')})};
+function toast2(t){var x=$('toast');x.textContent=t;x.classList.add('show');setTimeout(function(){x.classList.remove('show')},2200)}
+// Masque le journal dès qu'on quitte l'app ; code demandé après 1 min d'absence
+document.addEventListener('visibilitychange',function(){if(!get())return;
+  if(document.hidden){hiddenAt=Date.now();if(!el.classList.contains('on')){el.classList.add('on');mode='peek';buf='';draw();msg('')}}
+  else if(mode==='peek'){if(Date.now()-hiddenAt<60000)close();else open('unlock')}});
+ui();if(get())open('unlock');
 })();
 </script>
 </body>
