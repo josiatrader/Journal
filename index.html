@@ -1188,12 +1188,78 @@ function bindMissed(){
   $('mfSave').onclick=function(){var r=parseFloat($('mfR').value);if(isNaN(r))return toast('Indique le résultat en R');missed.push({id:Date.now(),date:parisNow().date,setup:mf.setup||'',reason:mf.reason,r:r});save(MKEY2,missed);renderAna();toast('👻 Trade manqué noté')};
   Array.prototype.forEach.call($('sub-ana').querySelectorAll('[data-md]'),function(b){b.onclick=function(){if(confirm('Supprimer ?')){missed=missed.filter(function(m){return String(m.id)!==b.dataset.md});save(MKEY2,missed);renderAna()}}});
 }
+// ===== Objectifs d'amélioration =====
+function fx(n,d){return n.toFixed(d===undefined?2:d).replace('.',',')}
+function goalsData(){
+  var s=sorted();if(s.length<10)return null;
+  var days={},order=[];s.forEach(function(t){if(!days[t.date]){days[t.date]=[];order.push(t.date)}days[t.date].push(t)});
+  var tot=s.reduce(function(a,t){return a+t.pnl},0),tw=monday(parisNow().date);
+  var wDays=order.filter(function(d){return monday(d)===tw});
+  var W=s.filter(function(t){return t.pnl>0}),L=s.filter(function(t){return t.pnl<0});
+  var aw=W.length?W.reduce(function(a,t){return a+t.pnl},0)/W.length:0,al=L.length?-L.reduce(function(a,t){return a+t.pnl},0)/L.length:0;
+  var rs=s.filter(function(t){return t.r!==null&&t.r!==undefined&&isFinite(t.r)});
+  var avgR=rs.length?rs.reduce(function(a,t){return a+t.r},0)/rs.length:null;
+  var rec=rs.slice(-10),recR=rec.length?rec.reduce(function(a,t){return a+t.r},0)/rec.length:null;
+  var unit=(function(){var k=s.filter(function(t){return t.risk>0});return k.length?k.reduce(function(a,t){return a+t.risk},0)/k.length:(R1||al)})();
+  var T=[],G=[];
+  // --- Cibles chiffrées
+  if(avgR!==null){var tg=avgR<0.3?0.3:Math.ceil((avgR+0.1)*20)/20;
+    T.push({ic:'📐',t:'Espérance par trade',now:fx(avgR)+'R',to:fx(tg)+'R',p:Math.max(0,Math.min(1,(recR||0)/tg)),sub:'Tes 10 derniers trades : '+fx(recR||0)+'R',gain:'≈ '+money(Math.round((tg-avgR)*unit*30))+' de plus tous les 30 trades'})}
+  if(al){var ratio=aw/al,wr=W.length/s.length,tr=wr<0.4?2.5:2;
+    if(ratio<tr+0.5)T.push({ic:'⚖️',t:'Gain moyen ÷ perte moyenne',now:fx(ratio,1),to:fx(Math.max(tr,Math.ceil((ratio+0.3)*2)/2),1),p:Math.min(1,ratio/Math.max(tr,ratio+0.3)),sub:'Gagnant moyen '+money(Math.round(aw))+' · perdant moyen '+money(-Math.round(al))});
+    var twr=Math.min(0.55,Math.ceil((wr+0.08)*20)/20);if(wr<0.55)T.push({ic:'🎯',t:'Taux de réussite',now:pct(wr),to:pct(twr),p:Math.min(1,wr/twr),sub:W.length+' gagnants sur '+s.length+' trades'})}
+  // --- Règles (impact = ce que la règle t'aurait fait gagner sur ton historique)
+  function wk(okDay){if(!wDays.length)return null;var ok=wDays.filter(function(d){return okDay(days[d])}).length;return {ok:ok,n:wDays.length}}
+  function sumP(a){return a.reduce(function(x,t){return x+t.pnl},0)}
+  // Actif qui coûte
+  var byA={};s.forEach(function(t){if(t.asset)(byA[t.asset]=byA[t.asset]||[]).push(t)});
+  var bestA=Object.keys(byA).sort(function(a,b){return sumP(byA[b])-sumP(byA[a])})[0];
+  Object.keys(byA).forEach(function(a){var l=byA[a],p=sumP(l);if(l.length>=5&&p<0){var w=l.filter(function(t){return t.pnl>0}).length;
+    G.push({ic:'🪙',t:'Pause sur '+a+' pendant 2 semaines',why:a+' : '+l.length+' trades, '+pct(w/l.length)+' gagnants, '+money(Math.round(p))+'.'+(bestA&&bestA!==a&&sumP(byA[bestA])>0?' Concentre-toi sur '+bestA+' ('+money(Math.round(sumP(byA[bestA])))+').':''),imp:-p,rule:'Pas de trade sur '+a+' (2 semaines)',week:wk(function(d){return !d.some(function(t){return t.asset===a})})})}});
+  // Sens qui coûte
+  ['Long','Short'].forEach(function(dir){var l=s.filter(function(t){return t.dir===dir}),o=s.filter(function(t){return t.dir&&t.dir!==dir}),p=sumP(l);
+    if(l.length>=5&&p<0&&sumP(o)>0){var w=l.filter(function(t){return t.pnl>0}).length;
+      G.push({ic:dir==='Long'?'📈':'📉',t:(dir==='Long'?'Longs':'Shorts')+' seulement avec un biais HTF '+(dir==='Long'?'haussier':'baissier'),why:'Tes '+dir.toLowerCase()+'s : '+l.length+' trades, '+pct(w/l.length)+' gagnants, '+money(Math.round(p))+'. Tes '+(dir==='Long'?'shorts':'longs')+' rapportent '+money(Math.round(sumP(o)))+'.',imp:-p,rule:'Pas de '+dir.toLowerCase()+' sans biais HTF '+(dir==='Long'?'haussier':'baissier')+' confirmé',week:wk(function(d){return !d.some(function(t){return t.dir===dir})})})}});
+  // Max trades par jour
+  var bk=null;[1,2,3].forEach(function(k){var v=0;order.forEach(function(d){v+=sumP(days[d].slice(0,k))});if(v-tot>0&&(!bk||v>bk.v))bk={k:k,v:v}});
+  if(bk){var many=order.filter(function(d){return days[d].length>bk.k}).length;
+    G.push({ic:'✋',t:'Maximum '+bk.k+' trade'+(bk.k>1?'s':'')+' par jour',why:'Tu as dépassé '+bk.k+' trade'+(bk.k>1?'s':'')+' sur '+many+' jours. En t\'arrêtant là, tu aurais '+money(Math.round(bk.v))+' au lieu de '+money(Math.round(tot))+'.',imp:bk.v-tot,rule:'Max '+bk.k+' trade'+(bk.k>1?'s':'')+' par jour',week:wk(function(d){return d.length<=bk.k})})}
+  // Stop après X pertes
+  var bl=null;[1,2].forEach(function(k){var v=0;order.forEach(function(d){var c=0;for(var i=0;i<days[d].length&&c<k;i++){v+=days[d][i].pnl;if(days[d][i].pnl<0)c++}});if(v-tot>0&&(!bl||v>bl.v))bl={k:k,v:v}});
+  if(bl)G.push({ic:'🛑',t:'J\'arrête après '+(bl.k===1?'ma 1re perte':bl.k+' pertes')+' du jour',why:'En coupant ta journée à '+(bl.k===1?'la 1re perte':bl.k+' pertes')+', tu aurais '+money(Math.round(bl.v))+' au lieu de '+money(Math.round(tot))+'.',imp:bl.v-tot,rule:'Stop après '+bl.k+' perte'+(bl.k>1?'s':'')+' dans la journée',week:wk(function(d){var c=0;for(var i=0;i<d.length;i++){if(c>=bl.k)return false;if(d[i].pnl<0)c++}return true})});
+  // Créneau qui coûte
+  var byK={};s.forEach(function(t){if(t.kz)(byK[t.kz]=byK[t.kz]||[]).push(t)});
+  Object.keys(byK).forEach(function(k){var l=byK[k],p=sumP(l);if(l.length>=5&&p<0)G.push({ic:'⏰',t:'Pas de trade en '+(k==='Hors KZ'?'dehors des killzones':k),why:(k==='Hors KZ'?'Hors killzone':k)+' : '+l.length+' trades, '+money(Math.round(p))+'.',imp:-p,rule:'Pas de trade '+(k==='Hors KZ'?'hors killzone':'en '+k),week:wk(function(d){return !d.some(function(t){return t.kz===k})})})});
+  // Discipline
+  var rt=s.filter(rated);if(rt.length>=5){var pr=rt.filter(function(t){return t.plan}).length/rt.length;if(pr<0.9)T.push({ic:'📏',t:'Plan respecté',now:pct(pr),to:'90 %',p:pr/0.9,sub:'Sur '+rt.length+' trades notés'})}
+  G.sort(function(a,b){return b.imp-a.imp});
+  var wd=new Date().getDay();return {T:T,G:G.slice(0,5),tw:(wd===0||wd===6)?addDays(tw,7):tw,next:wd===0||wd===6,n:s.length};
+}
+function anaGoals(){
+  var D=goalsData();
+  var h='<div class="card"><b>🚀 Mes objectifs</b>';
+  if(!D)return h+'<div class="mut" style="font-size:14px;margin-top:6px">Note ou importe au moins 10 trades : je te proposerai des objectifs taillés sur tes stats.</div></div>';
+  h+='<div class="mut" style="font-size:13px;margin-top:4px">Calculés sur tes '+D.n+' trades. Ils se mettent à jour à chaque trade.</div>';
+  D.T.forEach(function(x){h+='<div style="padding:12px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-weight:700">'+x.ic+' '+x.t+'</span><span style="white-space:nowrap"><span class="mut">'+x.now+' → </span><b style="color:var(--acc)">'+x.to+'</b></span></div><div class="bar"><div style="width:'+Math.round(x.p*100)+'%;background:var(--acc)"></div></div><div class="mut" style="font-size:12.5px;margin-top:6px">'+x.sub+(x.gain?' · '+x.gain:'')+'</div></div>'});
+  h+='</div>';
+  if(D.G.length){
+    h+='<div class="card"><b>🛠 Les règles qui t\'y amènent</b><div class="mut" style="font-size:13px;margin-top:4px">Classées par ce qu\'elles t\'auraient rapporté sur ton historique.</div>';
+    var cur=prefs.goals[D.tw]||'';
+    D.G.forEach(function(g,i){var on=cur===g.rule;
+      h+='<div style="padding:14px 0;border-top:1px solid var(--line);margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px"><b>'+(i+1)+'. '+g.ic+' '+esc(g.t)+'</b><b class="pos" style="white-space:nowrap">'+money(Math.round(g.imp))+'</b></div><div class="mut" style="font-size:13px;margin-top:5px;line-height:1.45">'+esc(g.why)+'</div>';
+      if(g.week)h+='<div style="font-size:13px;margin-top:8px">Cette semaine : <b class="'+(g.week.ok===g.week.n?'pos':'neg')+'">respectée '+g.week.ok+'/'+g.week.n+' jour'+(g.week.n>1?'s':'')+'</b></div>';
+      h+='<button class="btn2" data-goal="'+i+'" style="margin-top:10px;padding:11px;font-size:14px'+(on?';border-color:var(--acc);color:var(--acc)':'')+'">'+(on?'✅ Mon objectif de la semaine'+(D.next?' prochaine':''):'🎯 En faire mon objectif de la semaine'+(D.next?' prochaine':''))+'</button></div>'});
+    h+='</div>';
+  }
+  return h;
+}
+function bindGoals(el){var D=null;Array.prototype.forEach.call(el.querySelectorAll('[data-goal]'),function(b){b.onclick=function(){D=D||goalsData();var g=D.G[+b.dataset.goal];prefs.goals[D.tw]=g.rule;save(PKEY,prefs);toast('🎯 Objectif de la semaine'+(D.next?' prochaine':'')+' : '+g.rule);render()}})}
 function renderAna(){
-  var el=$('sub-ana');el.innerHTML=anaMC()+anaTwin()+anaRev()+anaOpt()+anaMissed();
+  var el=$('sub-ana');el.innerHTML=anaGoals()+anaMC()+anaTwin()+anaRev()+anaOpt()+anaMissed();
   Array.prototype.forEach.call(el.querySelectorAll('#mcAcc .chip'),function(c){c.onclick=function(){mc.acc=+c.dataset.i;mc.goal='';renderAna()}});
   if($('mcRisk'))$('mcRisk').onchange=function(){mc.risk=this.value;renderAna()};
   if($('mcGoal'))$('mcGoal').onchange=function(){mc.goal=this.value;renderAna()};
-  bindMissed();
+  bindMissed();bindGoals(el);
 }
 
 // ===== Hors connexion =====
