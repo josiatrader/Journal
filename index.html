@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#060708">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Journal Trading</title>
 <link rel="apple-touch-icon" href="icon.png">
@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{
-  --bg:#0b0f14;--card:#141a22;--card2:#1b232e;--line:#263140;
-  --txt:#e8eef5;--mut:#8796a8;--acc:#f5b942;--win:#2fd27a;--loss:#ff5a5f;--be:#7aa2ff;
+  --bg:#060708;--card:#141a22;--card2:#1b232e;--line:#23262d;
+  --txt:#f4f1ea;--mut:#8796a8;--acc:#d9b26a;--win:#3ddc97;--loss:#ff5c6c;--be:#7aa2ff;
   --r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -82,7 +82,7 @@ nav .plus i{background:var(--acc);color:#111;width:44px;height:44px;border-radiu
 .gauge .lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt)}
 svg{display:block;width:100%}
 .seg4{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:4px 0 12px}
-.warn{background:#3a1416;border:1px solid var(--loss);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.warn{background:rgba(255,92,108,.08);border:1px solid var(--loss);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
 .ok{background:#0f2a1b;border:1px solid var(--win);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
 .big2{font-size:28px;font-weight:800;letter-spacing:-.5px}
 .bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px}
@@ -109,7 +109,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 .eqseg div{text-align:center;padding:8px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer}
 .eqseg div.on{background:var(--acc);color:#111}
 .eqbox{position:relative;margin-top:14px;touch-action:none;user-select:none;-webkit-user-select:none}
-.eqdot{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #0b0f14;transform:translate(-50%,-50%);display:none;pointer-events:none}
+.eqdot{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #060708;transform:translate(-50%,-50%);display:none;pointer-events:none}
 .eqline{position:absolute;top:0;bottom:22px;width:1px;background:var(--line);display:none;pointer-events:none}
 .eqtip{position:absolute;top:-8px;transform:translate(-50%,-100%);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;display:none;pointer-events:none;z-index:2}
 .eqax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
@@ -117,11 +117,71 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 .eqst div{font-size:12px;color:var(--mut)}.eqst b{display:block;font-size:15px;margin-top:2px}
 .banner{background:#2a2412;border:1px solid var(--acc);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;cursor:pointer}
 .del{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 6px;cursor:pointer}
+
+/* ===== Thème Premium ===== */
+:root{--bg:#060708;--card:#0f1114;--card2:#16191e;--line:rgba(255,255,255,.07);--txt:#f4f1ea;--mut:#8b9099;--acc:#d9b26a;--acc2:#f3d58c;--win:#3ddc97;--loss:#ff5c6c;--be:#8aa4ff;--r:20px;--gold:linear-gradient(135deg,#f6dc9a 0%,#d9b26a 45%,#b8873a 100%)}
+html,body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"ss01" 1;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(120% 60% at 50% -10%,rgba(217,178,106,.13),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+header{padding:22px 20px 10px}
+h1{font-size:24px;font-weight:800;letter-spacing:-.6px;display:flex;align-items:center;gap:8px}
+h1 .wm{color:var(--txt)}
+h1 .pro{font-style:normal;font-size:10px;font-weight:800;letter-spacing:1.6px;padding:4px 7px;border-radius:7px;background:var(--gold);color:#17120a}
+.kz-now{font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
+.kz-now b{font-size:14px;letter-spacing:0;text-transform:none;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+main{padding:6px 16px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.35)}
+.card b{font-weight:700;letter-spacing:-.2px}
+.big{font-size:40px;font-weight:700;letter-spacing:-1.8px;line-height:1.05;margin-top:2px}
+.big2{letter-spacing:-1px}
+.stat{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01)),var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat .l{font-size:11px;letter-spacing:.3px}
+.stat .v{font-size:21px;font-weight:700;letter-spacing:-.6px}
+.label{font-size:10.5px;letter-spacing:1.3px;font-weight:700;color:var(--mut);margin:18px 0 9px}
+.chip{background:var(--card2);border:1px solid var(--line);padding:10px 15px;font-size:14px;font-weight:500;transition:all .15s}
+.chip.on{background:rgba(217,178,106,.12);color:var(--acc2);border-color:rgba(217,178,106,.6);font-weight:700}
+.sbtn{background:var(--card2);border:1px solid var(--line);border-radius:16px;font-size:16px;font-weight:600;padding:15px 6px;transition:all .15s}
+.sbtn.win.on{background:rgba(61,220,151,.12);border-color:var(--win);color:var(--win)}
+.sbtn.loss.on{background:rgba(255,92,108,.12);border-color:var(--loss);color:var(--loss)}
+.sbtn.be.on{background:rgba(138,164,255,.12);border-color:var(--be);color:var(--be)}
+.sbtn.on.neutral{background:rgba(217,178,106,.12);border-color:rgba(217,178,106,.7);color:var(--acc2)}
+input,textarea{background:var(--card2);border:1px solid var(--line);border-radius:14px;color:var(--txt)}
+input:focus,textarea:focus{outline:none;border-color:rgba(217,178,106,.7);box-shadow:0 0 0 3px rgba(217,178,106,.15)}
+.emo div{background:var(--card2);border:1px solid var(--line);border-radius:14px}
+.emo div.on{border-color:var(--acc);background:rgba(217,178,106,.12)}
+.save{background:var(--gold);color:#17120a;border-radius:16px;font-weight:800;letter-spacing:.2px;box-shadow:0 8px 24px rgba(217,178,106,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn2{background:var(--card2);border:1px solid var(--line);border-radius:14px;font-weight:600}
+nav{background:rgba(10,11,13,.82);-webkit-backdrop-filter:saturate(160%) blur(20px);backdrop-filter:saturate(160%) blur(20px);border-top:1px solid var(--line);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+nav button{font-size:10.5px;font-weight:600;letter-spacing:.2px;color:#6d727b;gap:4px}
+nav button i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc2)}
+nav .plus i{background:var(--gold);width:50px;height:50px;margin-top:-22px;box-shadow:0 8px 24px rgba(217,178,106,.35),0 0 0 5px var(--bg)}
+nav .plus i svg{width:26px;height:26px;stroke:#17120a;stroke-width:2.6}
+nav .plus{color:#6d727b}
+.tr{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008)),var(--card);border:1px solid var(--line);border-radius:16px;padding:13px}
+.tr .dot{width:4px;height:40px;border-radius:4px}
+.tr .t{font-weight:650;letter-spacing:-.2px}
+.day{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:20px 4px 10px}
+.badge{background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:600}
+.bar,.gauge{background:rgba(255,255,255,.06)}
+.toast{background:rgba(22,25,30,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(217,178,106,.45);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.banner{background:linear-gradient(90deg,rgba(217,178,106,.12),rgba(217,178,106,.04));border:1px solid rgba(217,178,106,.35);border-radius:16px}
+.warn{background:rgba(255,92,108,.08);border:1px solid rgba(255,92,108,.4);border-radius:16px}
+.ok{background:rgba(61,220,151,.07);border:1px solid rgba(61,220,151,.35);border-radius:16px}
+.eqseg{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px}
+.eqseg div{font-size:12px;letter-spacing:.5px}
+.eqseg div.on{background:var(--gold);color:#17120a;box-shadow:0 4px 14px rgba(217,178,106,.25)}
+.eqtip{background:rgba(22,25,30,.95);border-color:rgba(217,178,106,.4);border-radius:12px}
+.seg4 .sbtn{border-radius:12px;font-size:11.5px}
+.chk{background:var(--card2);border:1px solid var(--line);border-radius:14px}
+.chk.on{border-color:rgba(61,220,151,.6);background:rgba(61,220,151,.06)}
+.lock{background:radial-gradient(80% 50% at 50% 20%,rgba(255,92,108,.15),transparent),rgba(6,7,8,.97)}
+.del{color:#5d626b}
+.empty b{font-size:40px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Journal <span>Trading</span></h1>
+  <h1><span class="wm">Journal</span><em class="pro">PRO</em></h1>
   <div class="kz-now">Maintenant<b id="kzNow">—</b></div>
 </header>
 
@@ -160,9 +220,9 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
   <div id="revWarnAdd"></div>
   <div class="label">Résultat</div>
   <div class="seg" id="fRes">
-    <div class="sbtn win" data-v="win">✅ Gagné</div>
-    <div class="sbtn loss" data-v="loss">❌ Perdu</div>
-    <div class="sbtn be" data-v="be">⚖️ BE</div>
+    <div class="sbtn win" data-v="win">Gagné</div>
+    <div class="sbtn loss" data-v="loss">Perdu</div>
+    <div class="sbtn be" data-v="be">Break-even</div>
   </div>
   <div class="row" style="margin-top:10px">
     <div><div class="label" style="margin-top:4px">Montant ($)</div><input id="fAmt" type="number" inputmode="decimal" placeholder="250"></div>
@@ -172,8 +232,8 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 
   <div class="label">Plan respecté ?</div>
   <div class="seg2" id="fPlan">
-    <div class="sbtn win" data-v="1">👍 Oui</div>
-    <div class="sbtn loss" data-v="0">👎 Non</div>
+    <div class="sbtn win" data-v="1">Oui</div>
+    <div class="sbtn loss" data-v="0">Non</div>
   </div>
 
   <div class="label">Setup</div>
@@ -181,8 +241,8 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 
   <div class="label">Biais HTF</div>
   <div class="seg2" id="fBias">
-    <div class="sbtn win" data-v="avec">🧭 Avec le biais</div>
-    <div class="sbtn loss" data-v="contre">↩️ Contre</div>
+    <div class="sbtn win" data-v="avec">Avec le biais</div>
+    <div class="sbtn loss" data-v="contre">Contre</div>
   </div>
 
   <div class="label">Sortie</div>
@@ -196,8 +256,8 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 
   <div class="label">Sens</div>
   <div class="seg2" id="fDir">
-    <div class="sbtn neutral" data-v="Long">📈 Long</div>
-    <div class="sbtn neutral" data-v="Short">📉 Short</div>
+    <div class="sbtn neutral" data-v="Long">↗ Long</div>
+    <div class="sbtn neutral" data-v="Short">↘ Short</div>
   </div>
 
   <div class="label">Émotion</div>
@@ -208,7 +268,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 
   <div class="label">Compte</div>
   <div class="chips" id="fAcc"></div>
-  <div id="hedgeWarn" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:#3a1416;border:1px solid var(--loss);font-size:14px"></div>
+  <div id="hedgeWarn" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,92,108,.08);border:1px solid var(--loss);font-size:14px"></div>
 
   <div class="label">Leçon / note (facultatif)</div>
   <textarea id="fNote" rows="2" placeholder="Ce que je retiens de ce trade…"></textarea>
@@ -319,11 +379,11 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 </main>
 
 <nav>
-  <button data-v="home" class="on"><i>🏠</i>Accueil</button>
-  <button data-v="list"><i>📒</i>Journal</button>
-  <button data-v="add" class="plus"><i>+</i>Trade</button>
-  <button data-v="calc"><i>🧮</i>Calcul</button>
-  <button data-v="more"><i>📊</i>Plus</button>
+  <button data-v="home" class="on"><i><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i>Accueil</button>
+  <button data-v="list"><i><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg></i>Journal</button>
+  <button data-v="add" class="plus"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Trade</button>
+  <button data-v="calc"><i><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg></i>Calcul</button>
+  <button data-v="more"><i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Analyse</button>
 </nav>
 <div class="lock" id="lock">
   <div class="ic">🛑</div>
@@ -480,8 +540,8 @@ function renderEq(){
   var vs=eqPts.map(function(x){return x.v}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1,span=(t1-t0)||1;
   eqPts.forEach(function(x){x.x=(x.t-t0)/span*W;x.y=H-6-(x.v-mn)/rg*(H-12)});
   var d='';eqPts.forEach(function(x,i){d+=(i?'L':'M')+x.x.toFixed(1)+','+x.y.toFixed(1)+(i<eqPts.length-1?' H'+eqPts[i+1].x.toFixed(1):'')});
-  var col=cu>=0?'#2fd27a':'#ff5a5f',zy=(H-6-(0-mn)/rg*(H-12)).toFixed(1);
-  $('equity').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:'+H+'px"><defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".28"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="#263140" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+d+' L'+W+','+H+' L0,'+H+' Z" fill="url(#eqg)"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  var col=cu>=0?'#3ddc97':'#ff5c6c',zy=(H-6-(0-mn)/rg*(H-12)).toFixed(1);
+  $('equity').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:'+H+'px"><defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".28"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="#23262d" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+d+' L'+W+','+H+' L0,'+H+' Z" fill="url(#eqg)"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   $('eqDot').style.background=col;
   $('eqAx').innerHTML='<span>'+fmtTs(t0,p)+'</span><span>'+fmtTs(t0+span/2,p)+'</span><span>'+(p==='1j'?'Maintenant':fmtTs(t1,p))+'</span>';
   var by={};s.forEach(function(t){by[t.date]=(by[t.date]||0)+t.pnl});var dv=Object.keys(by).map(function(k){return by[k]});
@@ -508,8 +568,8 @@ function equity(){
   var pts=[0],c=0;s.forEach(function(t){c+=t.pnl;pts.push(c)});
   var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),W=320,H=80,rg=(mx-mn)||1;
   var d=pts.map(function(v,i){return (i?'L':'M')+(i*W/(pts.length-1)).toFixed(1)+','+(H-4-(v-mn)/rg*(H-8)).toFixed(1)}).join(' ');
-  var col=c>=0?'#2fd27a':'#ff5a5f',zy=(H-4-(0-mn)/rg*(H-8)).toFixed(1);
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:80px"><line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="#263140" stroke-dasharray="4 4"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  var col=c>=0?'#3ddc97':'#ff5c6c',zy=(H-4-(0-mn)/rg*(H-8)).toFixed(1);
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:80px"><line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="#23262d" stroke-dasharray="4 4"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 }
 
 function row(t){
@@ -863,7 +923,7 @@ function renderWeekly(){
 function renderHomeExtras(){
   renderContract();
   var b='',d=new Date().getDay(),tw=monday(parisNow().date);
-  if(locked())b+='<div class="banner" style="border-color:var(--loss);background:#3a1416" id="bLock">🛑 Blocage anti-tilt en cours</div>';
+  if(locked())b+='<div class="banner" style="border-color:var(--loss);background:rgba(255,92,108,.08)" id="bLock">🛑 Blocage anti-tilt en cours</div>';
   if(prefs.goals[tw])b+='<div class="banner" style="cursor:default">🎯 Objectif de la semaine : <b>'+esc(prefs.goals[tw])+'</b></div>';
   if(d===0||d===6)b+='<div class="banner" id="bWeek">📅 C\'est le week-end : fais ton bilan de la semaine →</div>';
   $('homeBanners').innerHTML=b;
@@ -966,7 +1026,7 @@ function anaTwin(){
   var path=function(arr){return arr.map(function(v,i){return (i?'L':'M')+(i*W/(arr.length-1)).toFixed(1)+','+(H-4-(v-mn)/rg*(H-8)).toFixed(1)}).join(' ')};
   var mo=parisNow().date.slice(0,7),sm=s.filter(function(t){return t.date.slice(0,7)===mo}),mcst=calc(sm.filter(function(t){return t.plan})).pnl-calc(sm).pnl;
   var h='<div class="card"><b>🪞 Le trader que tu pourrais être</b><div class="mut" style="font-size:13px;margin-top:4px">Ta courbe réelle comparée à celle des seuls trades où tu as respecté ton plan.</div>';
-  h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:110px;margin-top:10px"><path d="'+path(b)+'" fill="none" stroke="#f5b942" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path d="'+path(a)+'" fill="none" stroke="#e8eef5" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:110px;margin-top:10px"><path d="'+path(b)+'" fill="none" stroke="#d9b26a" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path d="'+path(a)+'" fill="none" stroke="#f4f1ea" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
   h+='<div style="display:flex;gap:14px;font-size:12px;margin-top:6px"><span>━ Toi réel '+money(all.pnl)+'</span><span style="color:var(--acc)">┅ Toi discipliné '+money(pY.pnl)+'</span></div>';
   if(cost>0)h+='<div class="warn" style="margin-top:12px">💸 L\'indiscipline t\'a coûté <b>'+cost.toLocaleString('fr-FR')+' $</b> au total'+(mcst>0?', dont <b>'+mcst.toLocaleString('fr-FR')+' $</b> ce mois-ci':'')+'.</div>';
   else h+='<div class="ok" style="margin-top:12px">💪 Tes trades hors plan ne t\'ont rien coûté pour l\'instant. Ne compte pas sur la chance pour que ça dure.</div>';
