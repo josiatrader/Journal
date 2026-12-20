@@ -105,6 +105,16 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 .inp2{font-size:16px;padding:11px}
 .mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .acc .row2{display:flex;justify-content:space-between;font-size:14px;margin-top:8px}
+.eqseg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--card2);border-radius:12px;padding:4px;margin-top:14px}
+.eqseg div{text-align:center;padding:8px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer}
+.eqseg div.on{background:var(--acc);color:#111}
+.eqbox{position:relative;margin-top:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.eqdot{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #0b0f14;transform:translate(-50%,-50%);display:none;pointer-events:none}
+.eqline{position:absolute;top:0;bottom:22px;width:1px;background:var(--line);display:none;pointer-events:none}
+.eqtip{position:absolute;top:-8px;transform:translate(-50%,-100%);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;display:none;pointer-events:none;z-index:2}
+.eqax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
+.eqst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.eqst div{font-size:12px;color:var(--mut)}.eqst b{display:block;font-size:15px;margin-top:2px}
 .banner{background:#2a2412;border:1px solid var(--acc);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;cursor:pointer}
 .del{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 6px;cursor:pointer}
 </style>
@@ -120,10 +130,13 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px;m
 <section class="view on" id="v-home">
   <div id="homeBanners"></div>
   <div class="card">
-    <div class="mut" style="font-size:13px">P&amp;L total</div>
+    <div class="mut" style="font-size:13px" id="hLbl">P&amp;L</div>
     <div class="big" id="hPnl">0 $</div>
     <div class="mut" id="hSub" style="font-size:13px;margin-top:2px"></div>
-    <div id="equity" style="margin-top:12px"></div>
+    <div class="eqbox" id="eqBox"><div class="eqline" id="eqLine"></div><div class="eqtip" id="eqTip"></div><div id="equity"></div><div class="eqdot" id="eqDot"></div></div>
+    <div class="eqax" id="eqAx"></div>
+    <div class="eqst" id="eqSt"></div>
+    <div class="eqseg" id="eqSeg"><div data-p="1j">1J</div><div data-p="30j">30J</div><div data-p="6m">6M</div><div data-p="1a">1A</div><div data-p="all">Tout</div></div>
   </div>
   <div class="grid">
     <div class="stat"><div class="l">Winrate</div><div class="v" id="hWr">—</div></div>
@@ -444,6 +457,51 @@ function calc(arr){
 }
 function pct(x){return Math.round(x*100)+' %'}
 
+// ===== Courbe de performance =====
+var EQP={'1j':{d:0,l:'aujourd\'hui'},'30j':{d:30,l:'sur 30 jours'},'6m':{d:182,l:'sur 6 mois'},'1a':{d:365,l:'sur 1 an'},'all':{d:null,l:'depuis le début'}};
+var eqPts=[];
+function fmtTs(t,p){var d=new Date(t);return p==='1j'?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+(p==='1a'||p==='all'?' '+String(d.getFullYear()).slice(2):'')}
+function renderEq(){
+  var p=prefs.eqp||'30j',P=EQP[p],today=parisNow().date,cut=P.d===null?null:addDays(today,-P.d+(P.d?1:0));
+  mark($('eqSeg'),'__');Array.prototype.forEach.call($('eqSeg').children,function(c){c.classList.toggle('on',c.dataset.p===p)});
+  var s=sorted().filter(function(t){return cut===null||t.date>=cut});
+  var c=calc(s),pnl=c.pnl;
+  $('hLbl').textContent='P&L '+P.l;
+  $('hPnl').textContent=money(pnl);$('hPnl').className='big '+cls(pnl);
+  $('hSub').textContent=s.length?s.length+' trade'+(s.length>1?'s':'')+(c.n?' · '+pct(c.wr)+' de réussite':''):'Aucun trade '+P.l;
+  var W=320,H=130;
+  if(!s.length){$('equity').innerHTML='<div class="mut" style="font-size:13px;padding:30px 0;text-align:center">Pas encore de trade sur cette période.</div>';$('eqAx').innerHTML='';$('eqSt').innerHTML='';eqPts=[];return}
+  var t0=p==='1j'?new Date(today+'T00:00:00').getTime():(cut?new Date(cut+'T00:00:00').getTime():ts(s[0])-3600000);
+  var t1=Math.max(Date.now(),ts(s[s.length-1]));
+  if(p==='1j'){t0=Math.min(ts(s[0])-1800000,Date.now()-3600000);}
+  eqPts=[{t:t0,v:0,lab:'Début'}];var cu=0,peak=0,dd=0;
+  s.forEach(function(t){cu+=t.pnl;if(cu>peak)peak=cu;if(peak-cu>dd)dd=peak-cu;eqPts.push({t:ts(t),v:cu,tr:t})});
+  eqPts.push({t:t1,v:cu,lab:'Maintenant'});
+  var vs=eqPts.map(function(x){return x.v}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1,span=(t1-t0)||1;
+  eqPts.forEach(function(x){x.x=(x.t-t0)/span*W;x.y=H-6-(x.v-mn)/rg*(H-12)});
+  var d='';eqPts.forEach(function(x,i){d+=(i?'L':'M')+x.x.toFixed(1)+','+x.y.toFixed(1)+(i<eqPts.length-1?' H'+eqPts[i+1].x.toFixed(1):'')});
+  var col=cu>=0?'#2fd27a':'#ff5a5f',zy=(H-6-(0-mn)/rg*(H-12)).toFixed(1);
+  $('equity').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="height:'+H+'px"><defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".28"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="#263140" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+d+' L'+W+','+H+' L0,'+H+' Z" fill="url(#eqg)"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  $('eqDot').style.background=col;
+  $('eqAx').innerHTML='<span>'+fmtTs(t0,p)+'</span><span>'+fmtTs(t0+span/2,p)+'</span><span>'+(p==='1j'?'Maintenant':fmtTs(t1,p))+'</span>';
+  var by={};s.forEach(function(t){by[t.date]=(by[t.date]||0)+t.pnl});var dv=Object.keys(by).map(function(k){return by[k]});
+  $('eqSt').innerHTML='<div>Drawdown max<b class="'+(dd?'neg':'')+'">'+(dd?'-'+dd.toLocaleString('fr-FR')+' $':'0 $')+'</b></div><div>'+(p==='1j'?'Meilleur trade':'Meilleur jour')+'<b class="pos">'+money(p==='1j'?Math.max.apply(null,s.map(function(t){return t.pnl})):Math.max.apply(null,dv))+'</b></div><div>R moyen<b>'+(c.r!==null?c.r.toFixed(2)+'R':'—')+'</b></div>';
+  eqHide();
+}
+function eqHide(){['eqDot','eqLine','eqTip'].forEach(function(i){$(i).style.display='none'})}
+function eqScrub(e){
+  if(!eqPts.length)return;var box=$('equity').getBoundingClientRect();if(!box.width)return;
+  var cx=(e.touches?e.touches[0].clientX:e.clientX)-box.left,x=Math.max(0,Math.min(1,cx/box.width))*320,best=eqPts[0];
+  eqPts.forEach(function(q){if(q.x<=x+0.5)best=q});
+  var lx=best.x/320*100,ly=best.y/130*box.height;
+  var dot=$('eqDot'),ln=$('eqLine'),tip=$('eqTip');
+  dot.style.left=lx+'%';dot.style.top=ly+'px';ln.style.left=lx+'%';tip.style.left=Math.max(18,Math.min(82,lx))+'%';
+  var tr=best.tr;tip.innerHTML='<b class="'+cls(best.v)+'">'+money(best.v)+'</b> · '+(tr?fmtTs(best.t,prefs.eqp||'30j')+(tr.asset?' · '+esc(tr.asset)+' '+(tr.pnl>=0?'+':'')+tr.pnl+' $':''):best.lab);
+  dot.style.display=ln.style.display=tip.style.display='block';
+}
+(function(){var b=$('eqBox');b.addEventListener('pointerdown',function(e){eqScrub(e);try{b.setPointerCapture(e.pointerId)}catch(x){}});b.addEventListener('pointermove',function(e){if(e.buttons||e.pointerType==='touch'||e.pointerType==='mouse')eqScrub(e)});b.addEventListener('pointerup',function(){setTimeout(eqHide,1500)});b.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')eqHide()})})();
+Array.prototype.forEach.call($('eqSeg').children,function(c){c.onclick=function(){prefs.eqp=c.dataset.p;save(PKEY,prefs);renderEq()}});
+
 function equity(){
   var s=trades.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
   if(s.length<2)return '';
@@ -468,9 +526,7 @@ function render(){
   renderHomeExtras();renderMore();
   var a=calc(trades),today=parisNow().date,tt=trades.filter(function(t){return t.date===today});
   $('kzNow').textContent=currentKz();
-  $('hPnl').textContent=money(a.pnl);$('hPnl').className='big '+cls(a.pnl);
-  $('hSub').textContent=a.n?a.n+' trade'+(a.n>1?'s':'')+' notés':'Aucun trade pour l\'instant';
-  $('equity').innerHTML=equity();
+  renderEq();
   $('hWr').textContent=a.n?pct(a.wr):'—';
   $('hR').textContent=a.r!==null?a.r.toFixed(2)+'R':'—';
   $('hPlan').textContent=a.n?pct(a.plan):'—';
